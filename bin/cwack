@@ -1,8 +1,9 @@
-#!/usr/bin/wish8.6
+#!/usr/bin/tclsh8.6
 # -*- mode: Tcl; tab-width: 8; -*-
 #
 # Copyright (C) 2011, 2012 by Roger E Critchlow Jr, Santa Fe, NM, USA.
 # Copyright (C) 2018 by Roger E Critchlow Jr, Charlestown, MA, USA.
+# Copyright (C) 2027 by Roger E Cricthlow Jr, Las Cruces, NM, USA
 # 
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -37,9 +38,10 @@ set dirname [file dirname $script]
 #
 lappend auto_path [file normalize [file join $dirname .. lib]]
 
-package require snit
-namespace eval ::sdrtk {}
-package require sdrtk::dialbook
+package require Tk;		# tk is the user interface api
+package require snit;		# snit is our object framework
+namespace eval ::sdrtk {};	# sdrtk namespace for snit extended tcl/tk components
+package require sdrtk::dialbook; # the dialbook component
 
 #
 # utilities
@@ -400,92 +402,7 @@ snit::type keyer::options {
 	    {* -timeout} { $self describe $option ivalue -min 0 -max 1000 -units frames -graticule 20 -steps-per-div 50}
 	    {* -estimate} { $self describe $option ivalue -min 10 -max 1000 -units frames }
 	    {* -discover} { $self describe $option text hide 1 }
-	    {*hl* -n-rx} -
-	    {*hl* -speed} -
-	    {*hl* -peer} -
-	    {*hl* -gateware-version} -
-	    {*hl* -board-id} -
-	    {*hl* -mac-addr} -
-	    {*hl* -mcp4662} -
-	    {*hl* -fixed-ip} - 
-	    {*hl* -fixed-mac} -
-	    {*hl* -n-hw-rx} -
-	    {*hl* -wb-fmt} -
-	    {*hl* -build-id} -
-	    {*hl* -gateware-minor} -
-	    {*hl* -serial} { $self describe $option text }
-	    {*hl* -bandscope} { $self describe $option bool }
-	    {*hl* -hw-dash} -
-	    {*hl* -raw-hw-dash} -
-	    {*hl* -hw-dot} -
-	    {*hl* -raw-hw-dot} -
-	    {*hl* -hw-ptt} - 
-	    {*hl* -raw-hw-ptt} -
-	    {*hl* -overload} - 
-	    {*hl* -raw-overload} -
-	    {*hl* -recovery} - 
-	    {*hl* -raw-recovery} -
-	    {*hl* -tx-iq-fifo} - 
-	    {*hl* -raw-tx-iq-fifo} -
-	    {*hl* -temperature} - 
-	    {*hl* -raw-temperature} - 
-	    {*hl* -avg-temperature} - 
-	    {*hl* -fwd-power} - 
-	    {*hl* -raw-fwd-power} -
-	    {*hl* -avg-fwd-power} -
-	    {*hl* -rev-power} - 
-	    {*hl* -raw-rev-power} -
-	    {*hl* -avg-rev-power} -
-	    {*hl* -pa-current} -
-	    {*hl* -raw-pa-current} -
-	    {*hl* -avg-pa-current} -
-	    {*hl* -swr} -
-	    {*hl* -power} { 
-		$self describe $option text ronly 1 volatile 1
-	    }
-	    {*hl* -rx-calls} -
-	    {*hl* -tx-calls} -
-	    {*hl* -bs-calls} -
-	    {*hl* -rx-dropped} -
-	    {*hl* -rx-outofseq} {
-		$self describe $option text ronly 1 volatile 1
-	    }
-	    {*hl* -mox} { $self describe $option bool }
-	    {*hl* -filters} { $self describe $option ivalue -min 0 -max 255 }
-	    {*hl* -lna-db} { $self describe $option ivalue -min -12 -max 48 -units dB }
-	    {*hl* -f-tx} - 
-	    {*hl* -f-rx*} { 
-		# Transmitter NCO frequency
-		# Receiver NCO frequency.
-		set hide 0
-		if {[regexp {^-f-rx(\d+)$} $opt all irx]} { if {$irx > 6} { set hide 1 } }
-		$self describe $option freq hide $hide -units Hz -format %.0f -min 1 -max 29999999 -step 1 -graticule 20 -steps-per-div 500
-		
-	    }
-	    {*hl* -level} { $self describe $option value -format %.0f -min 0 -max 255 -step 1 }
-	    {*hl* -not-sync} -
-	    {*hl* -duplex} -
-	    {*hl* -pa} -
-	    {*hl* -low-pwr} -
-	    {*hl* -pure-signal} -
-	    {*hl* -bias-adjust} -
-	    {*hl* -vna} -
-	    {*hl* -vna-started} -
-	    {*hl* -vna-fixed-rx-gain} -
-	    {*hl* -alex-manual-mode} - 
-	    {*hl* -tune-request} -
-	    {*hl* -hermes-lite-lna} -
-	    {*hl* -cwx} -
-	    {*hl* -reset-hl2-on-disconnect} { $self describe $option bool }
-	    {*hl* -vna-count} {
-	    }
-	    {*hl* -i2c-rx-filter} -
-	    {*hl* -i2c-tx-filter} { $self describe $option ivalue -min 0 -max 255 }
-	    {*hl* -cw-hang-time} { $self describe $option ivalue dvalue 10 -min 0 -max 1023 -units ms }
-	    {*hl* -tx-buffer-latency} { $self describe $option ivalue dvalue 10 -min 0 -max 31 -units ms }
-	    {*hl* -ptt-hang-time} { $self describe $option ivalue dvalue 4 -min 0 -max 31 -units ms }
-	    {*hl* -predistortion-subindex} { $self describe $option ivalue -min 0 -max 255 }
-	    {*hl* -predistortion} { $self describe $option ivalue -min 0 -max 15 }
+
 	    {* -sentcolor} -
 	    {* -unsentcolor} -
 	    {* -skippedcolor} -
@@ -528,22 +445,6 @@ snit::type keyer::options {
 	    {* -filter-high} -
 	    {* -low} - 
 	    {* -high} { $self describe $option value -format %.0f -min -10000 -max 10000 -step 50 -units Hz}
-	    {*radio* -mode} { $self describe $option enum -values {USB LSB DSB CWU CWL AM SAM FMN DIGU DIGL} }
-	    {*radio* -mute} { $self describe $option bool }
-	    {*radio* -spot} { $self describe $option bool }
-	    {*agc* -mode} { $self describe $option enum -values {off long slow medium fast} }
-	    {*agc* -target} { $self describe $option value info {target level, linear gain} -min 0.1 -max 10 }
-	    {*agc* -attack} { $self describe $option ivalue info {attack time} -min 1 -max 4 -units ms }
-	    {*agc* -decay} { $self describe $option ivalue info {decay time} -min 100 -max 2000 -units ms }
-	    {*agc* -slope} { $self describe $option value info {slope, as in y = slope * x + intercept} -min 0.5 -max 2 }
-	    {*agc* -hang} { $self describe $option ivalue info {hang time} -min 50 -max 1000 -units ms }
-	    {*agc* -fasthang} { $self describe $option ivalue info {fast hang time} -min 50 -max 200 -units ms }
-	    {*agc* -max} { $self describe $option value info {max level} -min 1 -max 1e5 }
-	    {*agc* -min} { $self describe $option value info {min level} -min 1e-5 -max 1 }
-	    {*agc* -threshold} { $self describe $option value info {threshold level} -min 0.25 -max 4 }
-	    {*iq* -swap} { $self describe $option bool }
-	    {*iq* -delay} { $self describe $option enum info {delay I by one sample, no delay, or delay Q by one sample} -values {-1 0 1} }
-	    {*iq-correct* -rate} { $self describe $option value info {the learning rate for the adaptive filter} -min -1e6 -max 1e6 }
 	    {*audio-tap* -log2n} { $self describe $option enum -values {1 2 3 4 5 6 7 8} }
 	    {*audio-tap* -log2size} { $self describe $option enum -values {8 9 10 11 12 13 14 15 16} }
 	    {*audio-tap* -complex} { $self describe $option bool }
@@ -869,188 +770,18 @@ snit::type keyer::setups {
     }
     
     variable defaults [dict create {*}{ 
-	keyo {
-	    start { keyer -start keyer-tone@keyo }
-	    info { a keyed oscillator }
-	}
-	key {
-	    start { keyer -start keyer-iambic@key -run keyo -key-wpm 22.5 -keyo-ramp 4.0 }
-	    info { iambic keyer and a keyed oscillator }
-	    connect { {?system:midi_capture_2 ?system:midi_capture_3 ?cas:midi_out} key:midi_in key:midi_out keyo:midi_in }
-	}
-	key2 { 
-	    start {keyer -start {keyer-iambic@key2 keyer-tone@key2o} -key2-wpm 22.5 -key2-note 2 -key2o-ramp 4.0 -key2o-note 2 }
-	    info { second iambic keyer and keyed oscillator }
-	    connect { key2:midi_out key2o:midi_in }
-	}
-	kbd {
-	    start { keyer -start {sdrtcl::keyer-ascii@kbd sdrtk::cw-text@txt keyer-tone@kbdo} -kbd-wpm 30 -kbdo-ramp 6.6 -txt-ascii kbd }
-	    info {keyboard keyer and a keyed oscillator}
-	    connect { kbd:midi_out kbdo:midi_in kbdo:out_i {system:playback_1 system:playback_2} }
-	}
-	kbd2 {
-	    start { keyer -start {sdrtcl::keyer-ascii@kbd2 sdrtk::cw-text@txt2 keyer-tone@kbd2o} -kbd2-wpm 30 -kbd2o-ramp 6.6 -txt2-ascii kbd2 }
-	    info {second keyboard keyer and a keyed oscillator}
-	    connect { kbd2:midi_out kbd2o:midi_in }
-	}
-	ptt {
-	    start { keyer -start {keyer-ptt@ptt} }
-	    info {push-to-talk switch with tx delay}
-	}
-	deb {
-	    start { keyer -start {keyer-debounce@deb} }
-	    info {key contact debouncer}
-	}
-	cas {
-	    start { keyer -start {midi-insert-key@cas} -cas-dit Alt_R -cas-dah Control_R }
-	    info {midi events from keyboard keys}
-	    note { should this be cas:midi_capture_1? }
-	}
-	mtap {
-	    start { keyer -start {sdrtcl::midi-tap@mtap} }
-	    info {raw midi tap}
-	}
-	mtap2 {
-	    start { keyer -start {sdrtcl::midi-tap@mtap2} }
-	    info {second raw midi tap}
-	}
-	atap {
-	    start { keyer -start {sdrtcl::audio-tap@atap} }
-	    info {raw audio sample tap}
-	}
-	atap2 {
-	    start { keyer -start {sdrtcl::audio-tap@atap2} }
-	    info {second raw audio sample tap}
-	}
-	ins {
-	    start { keyer -start midi-insert@ins }
-	    info {start midi insert node}
-	}
-	tap {
-	    start { keyer mtap -start sdrtk::midi-tap-view@tap -tap-tap mtap }
-	    info {midi monitor for timing events}
-	}
-	tap2 {
-	    start { keyer mtap2 -start sdrtk::midi-tap-view@tap2 -tap2-tap mtap2 }
-	    info {second midi monitor for timing events}
-	}
-	detone {
-	    start { keyer -start {sdrtcl::filter-goertzel@detone} }
-	    info {goertzel audio filter to detect cw tone}
-	}
-	detone2 {
-	    start { keyer -start {sdrtcl::filter-goertzel@detone2} }
-	    info {second goertzel audio filter to detect cw tone}
-	}
-	fg {
-	    start { keyer -start {filter-goertzel@fg} }
-	    info {real valued Goertzel filter to detect cw tone}
-	}
-	fcg {
-	    start { keyer -start {filter-complex-goertzel@fcg} }
-	    info {complex valued Goertzel filter to detect cw tone}
-	}
-	detime {
-	    start { keyer -start {keyer-detime@detime} }
-	    info {key event to dits, dahs, and spaces translator}
-	}
-	detime2 {
-	    start { keyer -start {keyer-detime@detime2} }
-	    info {second key event to dits, dahs, and spaces translator}
-	}
-	out {
-	    start { keyer detone detime -start {sdrtk::cw-decode-view@out} -out-detime detime -detime-wpm 17}
-	    info {audio to ascii morse decoder}
-	    connect { detone:midi_out detime:midi_in }
-	}
-	out2 {
-	    start { keyer detone detime -start {sdrtk::cw-decode-view@out} -out-detime detime -detime-wpm 17}
-	    info {audio to ascii morse decoder, audio disconnected}
-	    connect { }
-	}
-	hl {
-	    start { keyer -start {hl-connect@hl} -hl-client hl -hide {-hl-raw-* -hl-avg-* -hl-hw-*} }
-	    info { hermes lite udp jack connection }
-	}
-	noise {
-	    start { keyer -start {iq-noise@noise} }
-	    info { iq correlated noise generator }
-	}
-	spec {
-	    start { keyer -start {spectrum-waterfall-view@spec}}
-	    info { spectrum and waterfall display }
-	}
-	spec2 {
-	    start { keyer -start {spectrum-waterfall-view@spec2}}
-	    info { spectrum and waterfall display }
-	}
-	filt {
-	    start { keyer -start {filter-overlap-save@filt} -filt-low 0 -filt-high 1400 }
-	    info { overlap save bandpass filter }
-	}
-	filt2 {
-	    start { keyer -start {filter-overlap-save@filt2} -filt2-low 0 -filt2-high 1400 }
-	    info { second overlap save bandpass filter }
-	}
-	filt3 {
-	    start { keyer -start {filter-overlap-save@filt3} -filt3-low 0 -filt3-high 1400 }
-	    info { third overlap save bandpass filter }
-	}
-	nod {
-	    start { keyer -hide {*-dit *-dah *-ies *-ils *-iws *-awsp *-word *-weight *-ratio *-comp *-mdit *-mdah *-mide} }
-	    info {hide esoteric keyer options}
-	}
-	noc {
-	    start { keyer -hide {*-client *-server *-verbose *-chan} }
-	    info {hide common useless options}
-	}
-	1ch {
-	    start { keyer -merge {*-chan *-note} }
-	    info {merge midi channel and note options}
-	}
-	key+out {
-	    start { keyer key out}
-	    info {iambic keyer and decoder}
-	    connect {
-		keyo:out_i detone:in_i
-		keyo:out_i {system:playback_1 system:playback_2}
-	    }
-	}
-	key+out2 {
-	    start { keyer key out2}
-	    info {iambic keyer and decoder with detone omitted}
-	    connect {
-		keyo:midi_out detime:midi_in
-		keyo:out_i {system:playback_1 system:playback_2}
-	    }
-	}
-	xsco {
-	    start { keyer -exec {x42-scope -j xsc >& ~/.config/keyer/xsco.log} }
-	    info { x42-scope, 4 channel scope jack plugin }
-	}
-	xspe {
-	    start { keyer -exec {x42-spectr -j xspe >& ~/.config/keyer/xspe.log} }
-	    info { x42-spectr, audio spectrum analyser jack plugin }
-	}
-	xmet {
-	    start { keyer -exec {x42-meter -j xmet >& ~/.config/keyer/xmet.log} }
-	    info { x42-meter, audio level meter jack plugin }
-	}
 
         cwack {
 	    start { 
 		keyer -start {
 		    sdrtcl::keyer-ascii@chk sdrtcl::keyer-tone@cho 
 		    sdrtcl::filter-goertzel@dto1 sdrtcl::keyer-detime@dti1 sdrtcl::cw-decode@dec1
-		    sdrtcl::keyer-iambic@key sdrtcl::keyer-tone@keyo
-		    sdrtcl::keyer-ascii@kbd sdrtcl::keyer-tone@kbdo 
 		    sdrtcl::filter-goertzel@dto2 sdrtcl::keyer-detime@dti2 sdrtcl::cw-decode@dec2
 		    sdrtcl::gain@out
-		    sdrtcl::midi-insert-key@cas
 		    cwack::cwack@cwack
-		} -cwack-chk chk -cwack-cho cho -cwack-dec1 dec1 -cwack-dec2 dec2 -cwack-kbd kbd -cwack-kbdo kbdo -cwack-key key -cwack-keyo keyo
-		-cwack-dti1 dti1 -cwack-dti2 dti2 -cwack-dto1 dto1 -cwack-dto2 dto2 -cwack-out out -dec1-detime dti1 -dec2-detime dti2
-		-cwack-cas cas -cas-dit Alt_R -cas-dah Control_R
+		} -cwack-chk chk -cwack-cho cho -cwack-dec1 dec1 -cwack-dec2 dec2
+		-cwack-dti1 dti1 -cwack-dti2 dti2 -cwack-dto1 dto1 -cwack-dto2 dto2
+		-cwack-out out -dec1-detime dti1 -dec2-detime dti2
 		-eval {wm withdraw .} -dial 0 -dti2-chan 10
 	    }
 	    info {echo back challenge training, goertzel removed}
@@ -1058,155 +789,8 @@ snit::type keyer::setups {
 		chk:midi_out {cho:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
 		cho:out_i {out:in_i dto1:in_i} cho:out_q out:in_q
 		cho:midi_out dti1:midi_in
-		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3} key:midi_in
-		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3} dti2:midi_in
-		key:midi_out {keyo:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
-		keyo:out_i {out:in_i dto2:in_i} keyo:out_q out:in_q
-		keyo:midi_out dti2:midi_in
-		kbd:midi_out {kbdo:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
-		kbdo:out_i {out:in_i dto2:in_i} kbdo:out_q out:in_q
-		kbdo:midi_out dti2:midi_in
+		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3 ?system:midi_capture_4} dti2:midi_in
 		out:out_i {system:playback_1 system:playback_2}
-		cas:midi_out key:midi_in
-	    }
-	}
-        echolalia {
-	    start { 
-		keyer -start {
-		    sdrtcl::keyer-ascii@chk sdrtcl::keyer-tone@cho 
-		    sdrtcl::filter-goertzel@dto1 sdrtcl::keyer-detime@dti1 sdrtcl::cw-decode@dec1
-		    sdrtcl::keyer-iambic@key sdrtcl::keyer-tone@keyo
-		    sdrtcl::keyer-ascii@kbd sdrtcl::keyer-tone@kbdo 
-		    sdrtcl::filter-goertzel@dto2 sdrtcl::keyer-detime@dti2 sdrtcl::cw-decode@dec2
-		    sdrtcl::gain@out
-		    sdrtcl::midi-insert-key@cas
-		    sdrtk::echolalia@echolalia
-		} -echolalia-chk chk -echolalia-cho cho -echolalia-dec1 dec1 -echolalia-dec2 dec2 -echolalia-kbd kbd -echolalia-kbdo kbdo -echolalia-key key -echolalia-keyo keyo
-		-echolalia-dti1 dti1 -echolalia-dti2 dti2 -echolalia-dto1 dto1 -echolalia-dto2 dto2 -echolalia-out out -dec1-detime dti1 -dec2-detime dti2
-		-echolalia-cas cas -cas-dit Alt_R -cas-dah Control_R
-		-eval {wm withdraw .} -dial 0
-	    }
-	    info {echo back challenge training, goertzel removed}
-	    connect {
-		chk:midi_out {cho:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
-		cho:out_i {out:in_i dto1:in_i} cho:out_q out:in_q
-		cho:midi_out dti1:midi_in
-		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3} key:midi_in
-		key:midi_out {keyo:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
-		keyo:out_i {out:in_i dto2:in_i} keyo:out_q out:in_q
-		keyo:midi_out dti2:midi_in
-		kbd:midi_out {kbdo:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
-		kbdo:out_i {out:in_i dto2:in_i} kbdo:out_q out:in_q
-		kbdo:midi_out dti2:midi_in
-		out:out_i {system:playback_1 system:playback_2}
-		cas:midi_out key:midi_in
-	    }
-	}	
-	hlt {
-	    start { keyer hl -start {hl-test@hlt} -hl-low-pwr 1 -hl-lna-db 14 -hl-pa 0 }
-	    info { hermes lite test dashboard }
-	}
-	test {
-	    start { keyer key kbd out spec filt hlt -keyo-gain -6 -tree 1 } 
-	    info { hermes lite test app }
-	    connect { 
-		{keyo:out_i kbdo:out_i} {detone:in_i hl:in_i} 
-		{keyo:out_q kbdo:out_q} hl:in_q 
-		hl:out_i {spec:in_i filt:in_i}
-		hl:out_q {spec:in_q filt:in_q} 
-		filt:out_i system:playback_1
-		filt:out_q system:playback_2
-	    }
-	}
-	delay {
-	    start { keyer -start {sample-delay@delay} -eval { delay start }}
-	    info { iq delay }
-	}
-	gain {
-	    start { keyer -start {gain@gain} }
-	    info { iq gain/attenuation }
-	}
-	gain2 {
-	    start { keyer -start {gain@gain2} }
-	    info { second iq gain/attenuation }
-	}
-	cwt {
-	    start { 
-		keyer gain detone mtap atap delay gain2 detone2 mtap2 atap2 nod noc
-		-start cw-latency-timing@cwt -cwt-mtap1 mtap -cwt-mtap2 mtap2 -cwt-atap1 atap -cwt-atap2 atap2
-		-gain-gain 0 -gain2-gain 0
-		-detone-bandwidth 187.5 -detone2-bandwidth 187.5
-	    }
-	    info { cw latency detection widget }
-	    connect {
-		gain:out_i {detone:in_i atap:in_i delay:in_i} 
-		gain:out_q {atap:in_q delay:in_q}
-		detone:midi_out mtap:midi_in
-		delay:out_i gain2:in_i 
-		delay:out_q gain2:in_q
-		gain2:out_i {detone2:in_i atap2:in_i system:playback_1 system:playback_2}
-		gain2:out_q atap2:in_q
-		detone2:midi_out mtap2:midi_in
-	    }
-	    ports {
-		cwt1:in_i
-		cwtm1:in_i cwtm1:in_q
-		cwtd:in_i cwtd:in_q
-	    }
-	}
-	cwtest {
-	    start { keyer key cwt }
-	    info { cw latency detection debugging }
-	    connect { 
-		{?system:midi_capture_1 ?cas:midi_out} key:midi_in 
-		keyo:out_i {system:playback_1 gain:in_i}
-		keyo:out_q {system:playback_2 gain:in_q}
-	    }
-	}
-	filter-test {
-	    start { keyer noise spec filt spec2 -noise-level -50 -filt-length 512 -filt-low 0 -filt-high 1400 -spec-filter-low 0 -spec-filter-high 1400}
-	    info { test operation of overlap save filter on noise source }
-	    connect { 
-		noise:out_i filt:in_i noise:out_q filt:in_q 
-		noise:out_i spec:in_i noise:out_q spec:in_q 
-		filt:out_i spec2:in_i filt:out_q spec2:in_q 
-	    }
-	}
-	goertzel-test {
-	    start { keyer cas key noise fg fcg mtap nod noc -start {sdrtk::goertzel-graph@win} 
-		-fg-note 8 -fcg-note 16 -win-filter1 fg -win-filter2 fcg -win-tap mtap}
-	    info { test operation of goertzel filter on keyed tone }
-	    connect { 
-		{?system:midi_capture_1 cas:midi_out} key:midi_in
-		{keyo:out_i noise:out_i} {system:playback_1 system:playback_2 fg:in_i fcg:in_i}
-		{keyo:out_q noise:out_q} fcg:in_q
-		{key:midi_out fg:midi_out fcg:midi_out} mtap:midi_in
-		keyo:out_i ?xsc:in1 
-		?fg:out_i ?xsc:in2
-		?fcg:out_i ?xsc:in3
-		?fcg:out_q ?xsc:in4
-	    }
-	}
-	tap-graph {
-	    start {
-		keyer cas key detone mtap mtap2 atap nod noc -start {sdrtk::tap-graph@win} 
-		-detone-note 1 -win-mtap1 mtap -win-mtap2 mtap2
-	    }
-	    info { test graphs of midi taps on keyed tone }
-	    connect { 
-		{?system:midi_capture_1 ?system:midi_capture_2 ?cas:midi_out} {key:midi_in mtap:midi_in}
-		keyo:out_i {system:playback_1 system:playback_2 detone:in_i}
-		{key:midi_out detone:midi_out} mtap2:midi_in
-	    }
-	}
-	goertzel-characterize {
-	    start { keyer ins keyo noise fg fcg -start sdrtk::goertzel-characterize@top
-		-top-ins ins -top-osc keyo -top-noise noise -top-filter1 fg -top-filter2 fcg}
-	    info { characterize goertzel filters performance with different parameters }
-	    connect { 
-		{keyo:out_i noise:out_i} {fg:in_i fcg:in_i}
-		{keyo:out_q noise:out_q} fcg:in_q
-		ins:midi_out keyo:midi_in
 	    }
 	}
     }]
@@ -1553,86 +1137,3 @@ proc main {argv} {
 
 main [concat cwack $argv]
 
-# more new todos
-# [ ] repeatedly play something in cw-text, a memory maybe?
-# [ ] reverse the mouse-wheel sense of direction
-# [ ] options to disable none, some, or all of the automatic connections
-# [ ] implement right click menu that copies and pastes in text window
-# [ ] why does keyer-ascii lock up after 3 hours of running?
-# [ ] why can't keyer-detime decode properly?
-#
-# todos from google keep
-# [x] Fix ascii buffering error
-# [ ] find average buffer use per character in keyer-ascii and act prudently
-# [ ] move dialbook tab menu to menu button labelling the readout?
-# [ ] rethink readout to normalize the hierarchical menu readout
-# [ ] implement missing window functions
-# [ ] work out how to fudge the dit clock to integral sample counts
-# [ ] work out how to fudge the frequency to integral sample counts
-# [ ] fix broken windows, check the others
-# [ ] continue goertzel tuning.
-# [ ] eliminate sdrtcltk, do not wrap sdrtcl::stuff inside widgets, keep
-#	keep the options associated to their stuff, let sdrtk widgets take
-#	the handle as an option
-# current todo
-# [ ] work out how to get enumerated widget names, so no explicit key key2 key3 ...
-# [ ] catch window closures and cleanup
-# [ ] hlt window using ::options for values
-# [ ] cleanup printout from hl-connect
-# [ ] make treeview sync with <Left><Right> dialbook
-#	it's worse than unsync'ed, it fights
-# [ ] implement option -merge
-# [ ] implement option -chain
-# [ ] dial-faves subtree with dial favorites
-# [ ] get as reliable a startup as quisk
-# [x] fix the volatile polling
-# [x] wrap the setups in a snit::type
-# [x] wrap the loose options in a snit::type
-# [x] create treeview to organize options, etc.
-# [x] all-options subtree with all options present
-# [x] merge all options and details into one dict.
-# [ ] types subtree specifying options on values for shared types
-# [ ] out-connections subtree listing components and their sinks
-# [ ] in-connections subtree listing components and their sources
-# [ ] auto connection hints
-# [ ] jackd start hints
-# [ ] start jackd if necessary, retain connection to server messages
-# [ ] perform connections if necessary
-# [x] readout-values should limit dial movement to range of choices
-# [x] readout-* should have consistent locations
-# [x] make the window'ed components into sdrtk::packages
-# [x] make mixed windowed dsp components into sdrtcltk::packages
-# [ ] implement the snit info vs sdrtcl info fix
-# [ ] make a readout-vfo which tunes nicely
-# [x] bring up the overlap-save passband filter
-# [x] bring up the polyphase spectrum/waterfall (which should run as a separate process?)
-# [ ] run the polyphase spectrum/waterfall as a separate process/thread
-# [ ] aggressive UI debouncing on all tunable components
-# [ ] rewire the spectrum waterfall to the tuner.
-# [ ] rewrite the tuner/radio component that switches bandpass filter and spectrum display
-#	of bandpass envelope, and the modem bank
-# [ ] can start qjackctl from the command line with a specified patch
-#     qjackctl --start -active-patchbay=[path] --server-name=[label] --preset=[label]
-#     but it may not be activated?
-#
-# old todo list
-# [-] make the -rise-fall option sort after the -rise and -fall that it joins
-# [-] make the -rise-fall option update the displayed -rise and -fall option values too
-# [x] replace -rise-fall with -ramp option in the keyer-tone itself
-# [x] wrap more of this into snit
-# [x] generate the command line for a configured setup, save it, restore it
-# [x] start using tklib
-# [x] prompt for name for saved setup
-# [ ] balloon help for options
-# [ ] balloon help for setups
-# [ ] balloon help for components
-# [x] add empty units box to readout-enum
-# [ ] implement dialbook dial labels
-# [ ] implement recursive dialbook, where groups of related, boring options are pushed down into boxes
-# [ ] implement dialbook detents and dial limits so it doesn't just spin.
-# [x] allow keyer setup1 setup2 ... as syntactic sugar
-# [x] end timer loop when cwtext queue empties
-# [ ] end timer loop when dialbook-set queue empties
-# [ ] implement midi -> OSC bridge (easy)
-# [ ] implement OSC -> MIDI bridge (not so easy, alsa sequencer?)
-# 

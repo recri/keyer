@@ -83,9 +83,12 @@ proc get-iambic-keyers {} {
     return [lmap x [lsearch -glob -all -inline [::options packages] *keyer-iambic-*] {lindex [split $x -] end}]
 }
 
+#package require keyer::options
+#package provide keyer::options
 #
 # component/option manager
 #
+
 package require snit
 namespace eval ::keyer {}
 
@@ -742,6 +745,7 @@ snit::type keyer::options {
     }
 }
 
+
 #
 # manage option preferences
 # match patterns in lists
@@ -1057,8 +1061,8 @@ snit::type keyer::setups {
 		chk:midi_out {cho:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
 		cho:out_i {out:in_i dto1:in_i} cho:out_q out:in_q
 		cho:midi_out dti1:midi_in
-		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3} key:midi_in
-		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3} dti2:midi_in
+		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3 ?system:midi_capture_4} key:midi_in
+		{?system:midi_capture_1 ?system:midi_capture_2 ?system:midi_capture_3 ?system:midi_capture_4} dti2:midi_in
 		key:midi_out {keyo:midi_in ?system:midi_playback_2 ?system:midi_playback_3}
 		keyo:out_i {out:in_i dto2:in_i} keyo:out_q out:in_q
 		keyo:midi_out dti2:midi_in

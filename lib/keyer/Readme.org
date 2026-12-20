@@ -1,0 +1,5 @@
+* keyer library
+  The keyer/bin/keyer app is so huge that it's become unwieldy.
+  This directory collects the conventions of keyer that can be
+  offloaded to make keyer/bin/keyer and derived apps more compact.
+  

@@ -1,5 +1,6 @@
 #
 # Copyright (C) 2020 by Roger E Critchlow Jr, Charlestown, MA, USA.
+# Copyright (C) 2026 by Roger E Critchlow Jr, Las Cruces, NM, USA.
 # 
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -21,237 +22,136 @@ package require Tk
 package require snit
 
 package require morse::morse
-package require morse::itu
 package require morse::dicts
 
+namespace eval sdrtk {} 
 package require sdrtk::dialbook
 package require sdrtk::cw-decode-view
+package require sdrtk::llabel
+package require sdrtk::lspinbox
+
+namespace eval cwack {}
+package require cwack::utils
+package require cwack::mathfunc
+package require cwack::progressbar
+package require cwack::lradiobutton
+package require cwack::lscale
+
+package require cwack::word-file-names
 
 #
 # generate morse code to be echoed back
 #
-# echo via key or paddle connected as a MIDI device
-# or use the keys of the keyboard or mouse buttons
-# or just type the answers.
+# echo via key or paddle connected to a practisc oscillator
+# and decoded from audio side
 #
-# general options for generated code:
-#    speed, inter-letter space, inter-word space, ...
-#    tone frequency, ramp on/off, length on/off, level, ...
-#    inter-dit-dah frequency shift
-#
-# general options for response:
-#    keyed:
-#      key speed, spacing, mode, ...
-#      tone frequency, ramp on/off, length on/off, level, ...
-#    typed:
-#
-# general options for generated words:
-#    character sets: random words of n letters
-#    words and phrases
-#    abbreviations
-#    callsigns
-#
-# echo only needs one screen,
-# it can capture keyboard input with focus dot
-# it can capture keyer input
-# it can echo in its own screen space
-#
-# The general principle is that we are working through a deck of flashcards,
-# such as the lines of text in a file, or the words in a file.  We grab a
-# bunch of cards from the front of the deck and present them.  When the response
-# is 90% correct, we add some more cards, when response is 100% correct, we promote
-# the card to the next tranche, which gets reviewed at lower frequency
-#
-# So the "lesson plan" is simply a recipe for constructing a deck of flash cards.
-# Obviously, it contains the letters, numbers, and common ham punctuation marks and
-# prosigns.
-#
-# Starting from the original deck, we draw a primary deck and begin testing on it.
-# As elements in the primary deck are learned, they promote to a secondary deck and
-# the primary deck is replenished by new draws from the original deck.  The secondary 
-# deck is actually structured according to the time to last challenge and success rate.
-#
-# So we're keeping statistics on each card in the deck, challenges, misses, time to
-# answer, overall, and decaying averages.
-#
-# The general scheme is that we have a set of characters, alphabetic, +numeric, +ham-punctuation,
-# +itu-punctuation, +prosigns (though I think the ITU character set covers the prosigns?) (wrong)
-#
-# And then we have n-grams and words formed of the characters which we form from a dictionary of
-# of english words, a dictionary of callsigns, and a dictionary of abbreviations.
-# Even when doing only alphabetics, we need to augment the dictionary of words with the abbreviations
-# since they are generally formed of uncommon letter combinations.
-#
-# Given an order of introduction for the characters, we can introduce ngrams and words once their
-# constituent characters have been introduced as singletons.
-
-namespace eval sdrtk {} 
-namespace eval cwack {}
-
-package require cwack::mathfunc
-package require cwack::progressbar
-package require cwack::lscale
-package require cwack::lradiobutton
 
 snit::widget cwack::cwack {
+
+    # this is all the keyer wiring for multiple response inputs
+    # mostly invisible to the rest of the program
+
     option -chk -default {};	# challenge keyer
     option -cho -default {};	# challenge keyer oscillator
-    option -key -default {};	# response keyer
-    option -keyo -default {};	# response keyer oscillator
-    option -kbd -default {};	# response keyboard
-    option -kbdo -default {};	# response keyboard oscillator
-    option -dto1 -default {};	# challenge detone (not used)
-    option -dto2 -default {};	# response detone (not used)
+    option -dto1 -default {};	# challenge detone
+    option -dto2 -default {};	# response detone
     option -dti1 -default {};	# challenge detimer
     option -dti2 -default {};	# response detimer
     option -dec1 -default {};	# challenge decoder
     option -dec2 -default {};	# response decoder
     option -out -default {};	# output mixer
-    option -cas -default {}; 	# keyboard keys
-    option -dict -default morse-itu-dict;  # decoding dictionary
+    option -dict -default itu;  # morse dictionary, not really itu, augmented
     option -font -default TkDefaultFont
     option -foreground -default black -configuremethod ConfigText
     option -background -default white -configuremethod ConfigText
     
-    # new options
-    # number of repeats after initial prompt 1..unlimited
-    # display prompts
-    # display responses
-    # prompt resevoir - file name, read in, sort lines by dit-length,
-    # externalize built in prompt as file
+    # challenge keyer options
+    
+    # speed of challenge keyer
+    option -prompt-wpm -default 20
+    option -prompt-wpm-label -default {WPM}
+    option -prompt-wpm-tooltip -default {Words per minute used for prompt keyer}
+    option -prompt-wpm-values -default {15 50 0.5}
+    
+    # tone of challenge keyer
+    option -prompt-tone -default 600
+    option -prompt-tone-label -default {Hz}
+    option -prompt-tone-tooltip -default {Tone used for prompt keyer}
+    option -prompt-tone-values -default {300 900}
+    
+    # output gain of challenge keyer
+    option -prompt-gain -default 0
+    option -prompt-gain-label -default {Volume}
+    option -prompt-gain-tooltip -default {Output gain in decibels for prompt keyer}
+    option -prompt-gain-values -default {-30 6}
+    
+    # other details of challenge keyer might be exposed
+    
+    # game play options
 
-    # retired option: source of challenge
-    option -source -default {itu characters}
-    option -source-label {Source}
+    # initial dits length difficutly
+    option -initial-dits -default 1
+    option -initial-dits-label -default {Dits}
+    option -initial-dits-tooltip -default {Initial value of dit length for prompts}
+    option -initial-dits-values -default {1 50}
+
+    # size of pool of prompts to be cleared
+    option -pool-size -default 25
+    option -pool-size-label -default Pool
+    option -pool-size-values -default {5 100}
     
-    # retired values: callsigns abbrevs qcodes prefixes suffixes words phrases sentences
-    option -source-values -default {{short letters} letters alphanumerics characters {itu characters}}
-    
-    # retired option: length of challenge in characters
-    option -length -default 1
-    option -length-label {Length}
-    option -length-values {1 2 3 4 5 6 ...}
+    # number of consecutive right answers to clear a prompt
+    option -bar-height -default 1
+    option -bar-height-label -default Bar
+    option -bar-height-values -default {1 1000 1}
+
+    # source of prompts
+    option -word-list -default overlearn3
+    option -word-list-label -default Words
+    option -word-list-values -default {overlearn3}
     
     # length of session in minutes
-    option -session -default 1
-    option -session-label {Session}
-    option -session-tooltip {Session length in minutes}
-    option -session-values -default {1 120}
+    option -session-minutes -default 1
+    option -session-minutes-label -default {Minutes}
+    option -session-minutes-tooltip -default {Session length in minutes}
+    option -session-minutes-values -default {1 120}
     
-    # speed
-    option -wpm 30
-    option -wpm-label {WPM}
-    option -wpm-tooltip {Words per minute}
-    option -wpm-values {12.5 15 17.5 20 22.5 25 27.5 30 32.5 35 40 50}
+    # new options
+    option -wrong-color -default "#D81B60"
+    option -right-color -default "#1E88E5"
+    option -pass-color -default "#777"
+    option -neutral-color -default "#111"
+    option -min-ms-to-respond -default 3000
     
-    # frequency of response sidetone
-    option -tone 600
-    option -tone-label {Tone}
-    option -tone-tooltip {Tone used for user keyer}
-    option -tone-values {400 1000}
-    
-    # frequency of challenge sidetone
-    option -challenge-tone 550
-    option -challenge-tone-label {Tone2}
-    option -challenge-tone-tooltip {Tone used for cwack keyer}
-    option -challenge-tone-values {400 1000}
-    
-    # retired option: character space padding, farnsworth here
-    option -char-space 3
-    option -char-space-label {Char Spacing}
-    option -char-space-values {3 3.5 4 4.5 5 5.5 6}
-    
-    # retired option: word space padding
-    option -word-space 7
-    option -word-space-label {Word Spacing}
-    option -word-space-values {7 8 9 10 11 12 13 14}
-    
-    # mode of response keyer
-    option -mode B
-    option -mode-label {Mode}
-    option -mode-tooltip {Keyer operation mode}
-    option -mode-values {A B}
-    
-    # swap paddles
-    option -swap 0
-    option -swap-label {Swap}
-    option -swap-tooltip {Swap dit and dah paddles}
-    option -swap-values {0 1}
-    
-    # offset of dah tone from dit tone
-    option -dah-offset 0.0
-    option -dah-offset-label {Offset}
-    option -dah-offset-tooltip {Offset of dah tone from base tone.}
-    option -dah-offset-values {-50 50}
-    
-    # output gain
-    option -gain 0
-    option -gain-label {Volume}
-    option -gain-tooltip {Output gain in decibels}
-    option -gain-values {-30 -20 -15 -12 -9 -6 -3 0 3 6}
-    
-    # retired as option, just repeat: repeat or continue on error
-    option -on-error {Continue}
-    option -on-error-label {Action on error}
-    option -on-error-values {Repeat Continue}
-    
-    # iambic keyer to use (the -values are a cheat, I know the answer)
-    option -keyer vk6ph
-    option -keyer-label {Keyer}
-    option -keyer-tooltip {Implementation of iambic keyer}
-    option -keyer-values {ad5dz dttsp k1el nd7pa vk6ph}
-    
-    # difficulty of challenges, average length in dit clocks
-    option -difficulty 0
-    option -difficulty-label {Difficulty}
-    option -difficulty-tooltip {Percentage of word list skipped over}
-    option -difficulty-values {0 100}
-    
-    # spread of challenges, sd of lengths in dit clocks
-    option -spread 0
-    option -spread-label {Spread}
-    option -spread-tooltip {Standard deviation of challenges in dit clocks}
-    option -spread-values {0 10}
-    
-    # bias toward words over letters
-    option -wordish 0.5
-    option -wordish-label {Wordish}
-    option -wordish-tooltip {Bias towards more words than letters.}
-    option -wordish-values {0 1}
+    # configuration variables
+    variable conf -array {
+	config-options {
+	    -dict -initial-dits -pool-size -word-list -bar-height -session-minutes -prompt-wpm -prompt-tone -prompt-gain
+	}
+    }
 
     variable data -array {
 	handler {}
-	pre-challenge {}
 	challenge {}
 	challenge-trimmed {}
 	response {}
 	response-trimmed {}
 	state {}
-	reddish-color "#D81B60"
-	bluish-color "#1E88E5"
-	black "#111"
-	gray "#777"
-	config-options {-wpm -difficulty -spread -wordish -session -tone -challenge-tone -mode -swap -keyer -gain -dah-offset}
-	summary {} 
-	dits {}
-	sample {}
-	timepct 0
-	hitpct 0
-	
-	words-list-name {overlearn}
-	current-words-list {}
-	current-words-list-name {}
-	prompt-set-size 48
-	number-of-repeat-prompts 0
-	last-result {}
-	elapsed-time 0
-	n-correct 0
-	n-wrong 0
-	n-passed 0
-	n-total 0
+
+	word-list {}
+	word-list-index 0
+	prompt-right {}
+	prompt-wrong {}
+	prompt-wrong-unique {}
+	prompt-pass {}
+	prompt-promoted {}
+	prompt-total {}
+	dits-min 1
+	dits-max 1
     }
-    # difficulty moved to options(-difficulty)
+
     constructor {args} {
+	set options(-word-list-values) [word-file-names]
 	$self configurelist $args
 	bind $win <ButtonPress-3> [mymethod option-menu %X %Y]
 	bind all <KeyPress> [mymethod keypress %A]
@@ -285,6 +185,7 @@ snit::widget cwack::cwack {
 	    }
 	    *about {
 	    }
+	    *dial -
 	    *option {
 	    }
 	    default {
@@ -292,28 +193,15 @@ snit::widget cwack::cwack {
 	    }
 	}
     }
-    method keypress {a} { $options(-kbd) puts [string toupper $a] }
+
+    method keypress {a} { 
+    }
+
+    proc trace-puts {msg} { puts $msg }
+    
     #
     # configuration and history
     #
-    proc read-data {file} {
-	if {[catch {open $file r} fp]} { return {} }
-	if {[catch {read $fp} data]} { close $fp; return {} }
-	catch {close $fp}
-	return $data
-    }
-    proc write-data {file data} {
-	if {[catch {open $file w} fp]} { return {} }
-	if {[catch {puts $fp $data}]} { close $fp; return {} }
-	catch {close $fp}
-	return $data
-    }
-    proc append-data {file data} {
-	if {[catch {open $file a} fp]} { return {} }
-	if {[catch {puts $fp $data}]} { close $fp; return {} }
-	catch {close $fp}
-	return $data
-    }
     method initialize-cwack-config {} { 
 	if { ! [file exists ~/.config/cwack/config.tcl]} {
 	    if { ! [file exists ~/.config/cwack]} {
@@ -327,30 +215,34 @@ snit::widget cwack::cwack {
 	}
     }
     method load-cwack-config {} { array set options [string trim [read-data ~/.config/cwack/config.tcl]] }
-    method load-cwack-history {} { set data(history) [read-data ~/.config/cwack/history.tcl] }
-    method save-cwack-config {} { write-data ~/.config/cwack/config.tcl [concat {*}[lmap opt $data(config-options) {list $opt $options($opt)}]] }
+    method save-cwack-config {} { write-data ~/.config/cwack/config.tcl [concat {*}[lmap opt $conf(config-options) {list $opt $options($opt)}]] }
     method append-cwack-history {session} { 
-	append-data ~/.config/cwack/history.tcl "{$session}"
-	lappend data(history) $session
+	append-data ~/.config/cwack/history.tcl "$session"
     }
     method clear-cwack-config {} { exec cat /dev/null > ~/.config/cwack/cwack.tcl }
     method clear-cwack-history {} { exec cat /dev/null > ~/.config/cwack/history.tcl }
+    proc when-not-busy {args} {
+	set cmd [lindex $args 0]
+	while {[$cmd is-busy]} { after 10 }
+	if {[catch {{*}$args} message]} {
+	    error {$message} running {$args}"
+	}
+    }
+
     method setup {} {
+	expr {srand([clock millis])}; # FIX.ME figure out a better place for this
 	$self initialize-cwack-config
 	$self load-cwack-config
-	$self load-cwack-history
-	$self history-update
-	foreach opt $data(config-options) { $self update $opt $options($opt) }
+	foreach opt $conf(config-options) { $self update $opt $options($opt) }
 	$win.echo select $win.play
-	$win.play.text tag configure wrong -foreground $data(reddish-color)  -justify center
-	$win.play.text tag configure right -foreground $data(bluish-color) -justify center
-	$win.play.text tag configure pass  -foreground $data(black) -justify center
-	$win.play.text tag configure reddish -foreground $data(reddish-color)
-	$win.play.text tag configure bluish -foreground $data(bluish-color)
-	$win.play.text tag configure black  -foreground $data(black)
-	$win.play.text tag configure gray  -foreground $data(gray)
-	$options(-chk) configure -dict $options(-dict)
-	$options(-kbd) configure -dict $options(-dict)
+	$win.play.text tag configure wrong -foreground $options(-wrong-color)  -justify center
+	$win.play.text tag configure right -foreground $options(-right-color) -justify center
+	$win.play.text tag configure pass  -foreground $options(-pass-color) -justify center
+	$win.play.text tag configure reddish -foreground $options(-wrong-color)
+	$win.play.text tag configure bluish -foreground $options(-right-color)
+	$win.play.text tag configure black  -foreground $options(-neutral-color)
+	$win.play.text tag configure gray  -foreground $options(-pass-color)
+	when-not-busy $options(-chk) configure -dict $options(-dict)
 	$options(-dec1) configure -dict $options(-dict)
 	$options(-dec2) configure -dict $options(-dict)
 	set data(state) start
@@ -373,6 +265,12 @@ snit::widget cwack::cwack {
 	return $escaped
     }
 
+    proc morse-dit-length {dict p} {
+	set len [expr {(1+[morse-word-length [$dict] $p])/2}]
+	# trace-puts "morse-dit-length $dict $p -> $len"
+	return $len
+    }
+
     #
     # state machine
     method timeout {} {
@@ -385,7 +283,6 @@ snit::widget cwack::cwack {
 	    # compute time elapsed
 	    set data(play-time) [accumulate-playtime {*}$data(session-stamps) play [clock millis]]
 	    set data(session-time) [format-time $data(play-time)]
-	    set data(timepct)  [expr {min(100,round(100.0*$data(play-time)/($options(-session)*60*1000)))}]
 	    # update challenge text
 	    append data(challenge) [$options(-dec1) get]
 	    # trimmed challenge
@@ -396,16 +293,12 @@ snit::widget cwack::cwack {
 	    # trimmed response, collapse multiple spaces to single space
 	    set data(trimmed-response) [string trim [regsub -all {  +} $data(response) { }]]
 	    set data(n-t-r) [string length $data(trimmed-response)]
-	    # this says that the trimmed response has at least one character, and the last character in the untrimmed response is a space
+	    # this says that the trimmed response has at least one character, 
+	    # and the last character in the untrimmed response is a space
 	    set data(response-space) [expr {$data(n-t-r) > 0 && [regexp {^.* $}  $data(response)]}]
-	    # track the results as they change
-	    set result "{$data(challenge)} {$data(trimmed-challenge)} {$data(response)} {$data(trimmed-response)} {$data(response-space)}"
-	    if {$data(last-result) ne $result} {
-		set data(last-result) $result
-		# if {$result ne {}} { puts $result }
-	    }
 	    # switch on state
 	    # puts "$data(state)"
+	    $self status-line $data(state)
 	    switch $data(state) {
 		start {
 		    ## initialize data
@@ -414,18 +307,9 @@ snit::widget cwack::cwack {
 		    ## initialize scores
 		    array set data [list \
 					session-time 0 \
-					session-time-limit [expr {int($options(-session)*60*1000)}] \
+					session-time-limit [expr {int($options(-session-minutes)*60*1000)}] \
 					session-stamps [list play [clock millis]] \
-					session-log [list start [clock seconds] $options(-session) \
-							 wpm $options(-wpm) $options(-wpm) \
-							 source $options(-source) $options(-length)] \
-					sample [$self sample-make] \
 					response-time 0 \
-					challenges 0 \
-					hits 0 \
-					misses 0 \
-					passes 0 \
-					pre-challenge {} \
 					challenge {} \
 					trimmed-challenge {} \
 					response {} \
@@ -435,20 +319,22 @@ snit::widget cwack::cwack {
 					time-of-echo 0 \
 					time-to-echo 0 \
 					state wait-before-new-challenge \
-					n-correct 0 \
-					n-wrong 0 \
-					n-passed 0 \
-					n-total 0
-				       ]
-		    $self score-current
-		    if {$data(sample) eq {}} { error "no sample to play from" }
+					prompt-promoted {}  prompt-total {} \
+					prompt-right {} prompt-wrong {} prompt-wrong-unique {} prompt-pass {} \
+					init-index 0 end-index 0 \
+					pct-right 0 \
+					completed 0
+				   ]
+		    $self prompt-make
+		    # $self score-current
+		    if {[$self prompt-set] eq {}} { error "no sample to play from" }
 		}
 		wait-before-new-challenge {
 		    if {$data(play-time) >= $data(session-time-limit)} {
-			lappend data(session-log) end [clock seconds] $data(play-time)
-			$self status-line "Session complete, [$self score-session]"
+			$self status-line "Session complete"
 			$self play-button play/pause
 			set data(state) start
+			$self score-session
 			continue
 		    }
 		    # should this timeout be a word space?
@@ -460,27 +346,26 @@ snit::widget cwack::cwack {
 		    # draw a new prompt from the prompt set
 		    array set data [list challenge {} trimmed-challenge {} response {} trimmed-response {} state challenge ]
 		    set data(pre-challenge-index) [$self sample-draw-index]
-		    set data(pre-challenge-name) [$self sample-name $data(pre-challenge-index)]
+		    set data(pre-challenge-name) [$self word-name $data(pre-challenge-index)]
 		    # number of characters in the prechallenge name
 		    set data(n-p-c) [string length $data(pre-challenge-name)]
 		    # dit length
-		    set data(challenge-dits) [morse-word-length [$options(-dict)] $data(pre-challenge-name)]
+		    set data(challenge-dits) [morse-dit-length $options(-dict) $data(pre-challenge-name)]
 		    # ms per dit in challenge wpm
-		    set data(challenge-dit-ms) [morse-dit-ms $options(-wpm)]
+		    set data(challenge-dit-ms) [morse-dit-ms $options(-prompt-wpm)]
 		    # ms per dit in response wpm
-		    set data(response-dit-ms) [morse-dit-ms $options(-wpm)]
+		    set data(response-dit-ms) [morse-dit-ms $options(-prompt-wpm)]
 		    # ms for response
 		    set data(challenge-response-ms) [expr {$data(challenge-dits)*($data(challenge-dit-ms)+$data(response-dit-ms))}]
-		    set data(challenge-repeats) -1
 		}
 		wait-before-reissue-challenge {
 		    # or before initial challenge
 		    # maybe end of session
 		    if {$data(play-time) >= $data(session-time-limit)} {
-			lappend data(session-log) end [clock seconds] $data(play-time)
-			$self status-line "Session complete, [$self score-session]"
+			# $self status-line "Session complete"
 			$self play-button play/pause
 			set data(state) start
+			$self score-session
 			continue
 		    }
 		    # should this timeout be a word space?
@@ -490,14 +375,18 @@ snit::widget cwack::cwack {
 		}
 		challenge {
 		    array set data [list challenge {} trimmed-challenge {} response {} trimmed-response {} ]
-		    if {$options(-chk) ne {} && ! [$options(-chk) is-busy]} {
-			array set data [list time-challenge [clock millis] state wait-challenge-echo]
-			$options(-chk) puts [morse-escape-prosign [string toupper $data(pre-challenge-name)]]
-			# puts "challenge {$data(pre-challenge-name)}"
+		    if {$options(-chk) ne {}} {
+			if {[$options(-chk) is-busy]} {
+			    puts "not issuing challenge [string toupper $data(pre-challenge-name)] because keyer is-busy"
+			} else {
+			    array set data [list time-challenge [clock millis] state wait-challenge-echo]
+			    $options(-chk) puts [morse-escape-prosign [string toupper $data(pre-challenge-name)]]
+			    # puts "challenge {$data(pre-challenge-name)}"
+			}
 		    }
 		}
 		wait-challenge-echo {
-		    # $self status-line "Waiting for challenge to echo ..."
+		    $self status-line "Waiting for challenge to echo $data(pre-challenge-name)."
 		    # if {[string match <*> $data(pre-challenge-name)]} { puts "$data(pre-challenge-name) received $data(challenge) $data(trimmed-challenge)" }
 		    if {$data(n-p-c) > $data(n-t-c)} {
 			# waiting for more input
@@ -506,8 +395,12 @@ snit::widget cwack::cwack {
 		    if {[string first $data(pre-challenge-name) $data(trimmed-challenge)] >= 0} {
 			# $self status-line ""
 			set t [clock millis]
-			array set data [list time-of-echo $t time-to-echo [expr {8*($t-$data(time-challenge))}] state wait-response-echo]
-			# puts "time-to-echo $data(time-to-echo)"
+			# okay, the time-to-echo is 8 times the time it took to send the challenge
+			# but that gets to be too short for E at higher speeds
+			set data(time-of-echo) $t
+			set data(time-to-echo) [expr {max(8*($t-$data(time-challenge)), $options(-min-ms-to-respond))}]
+			set data(state) wait-response-echo
+			# puts "time-to-echo $data(time-to-echo) for $data(pre-challenge-name)"
 			continue
 		    } 
 		    if {$data(n-t-c) != 0} {
@@ -525,46 +418,53 @@ snit::widget cwack::cwack {
 		    if {$data(response-space)} {
 			# this is the clause that recognizes success
 			if {[string equal $data(trimmed-challenge) $data(trimmed-response)]} {
-			    incr data(n-total)
-			    incr data(n-correct)
+			    lappend data(prompt-total) $data(trimmed-challenge)
+			    lappend data(prompt-right) $data(trimmed-challenge)
 			    $self status "\n" normal $data(trimmed-challenge) right
-			    $self score-challenge; # hits
-			    $self score-current
+			    # trace-puts "right $data(trimmed-challenge) index $data(pre-challenge-index) bar $data(prompts)"
+			    # $self score-current
 			    array set data [list time-wait [clock millis] state wait-before-new-challenge]
-			    $self sample-replace-index $data(pre-challenge-index)
+			    # count the success
+			    dict incr data(prompts) $data(pre-challenge-index)
+			    if {[dict get $data(prompts) $data(pre-challenge-index)] >= $options(-bar-height)} {
+				lappend data(prompt-promoted) $data(trimmed-challenge)
+				# trace-puts "count post incr [dict get $data(prompts) $data(pre-challenge-index)] and bar height $options(-bar-height)"
+				$self sample-replace-index $data(pre-challenge-index)
+				# trace-puts "replace $data(pre-challenge-index) -> [$self prompt-set]"
+			    }
 			    break
 			}
 			# this is the clause that recognizes failure
 			if {$data(n-t-r) > 0 && [string first $data(trimmed-response) $data(trimmed-challenge)] < 0} {
-			    incr data(n-total)
-			    incr data(n-wrong)
-			    $self status "\n" normal "$data(trimmed-challenge)" wrong
-			    $self score-challenge; # misses
-			    $self score-current
-			    if {$options(-on-error) eq {Repeat}} {
-				# should be a possible limit on number of repeats
-				# or maybe unlimited number, but you only replace index 
-				# if you get it right on the first try
-				array set data [list time-wait [clock millis] state wait-before-reissue-challenge]
-			    } else {
-				array set data [list time-wait [clock millis] state wait-before-new-challenge]
+			    lappend data(prompt-total) $data(trimmed-challenge)
+			    lappend data(prompt-wrong) $data(trimmed-challenge)
+			    if {$data(trimmed-challenge) ni $data(prompt-wrong-unique)} {
+				lappend data(prompt-wrong-unique) $data(trimmed-challenge)
+
 			    }
+			    $self status "\n" normal "$data(trimmed-challenge)" wrong
+			    # score, clear the count of consecutive correct answers
+			    dict set data(prompts) $data(pre-challenge-index) 0
+			    # trace-puts "wrong $data(trimmed-challenge) index $data(pre-challenge-index) bar $data(prompts)"
+			    array set data [list time-wait [clock millis] state wait-before-new-challenge]
 			    break
 			}
 		    }
 		    # this is the clase that recognizes failure to respond
 		    if {[clock millis] > $data(time-of-echo)+$data(time-to-echo)} {
-			incr data(n-total)
-			# incr data(n-passed)
-			incr data(n-wrong)
-			$self score-challenge; # pass
-			$self score-current
-			$self status "\n" normal "$data(trimmed-challenge)" pass
-			if {$options(-on-error) eq {Repeat}} {
-			    array set data [list time-wait [clock millis] state wait-before-reissue-challenge]
-			} else {
-			    array set data [list time-wait [clock millis] state wait-before-new-challenge]
+			lappend data(prompt-total) $data(trimmed-challenge)
+			lappend data(prompt-pass) $data(trimmed-challenge)
+			lappend data(prompt-wrong) $data(trimmed-challenge)
+			if {$data(trimmed-challenge) ni $data(prompt-wrong-unique)} {
+			    lappend data(prompt-wrong-unique) $data(trimmed-challenge)
 			}
+			# $self score-challenge; # pass
+			# $self score-current
+			# score, clear the count of consecutive correct answers
+			dict set data(prompts) $data(pre-challenge-index) 0
+			$self status "\n" normal "$data(trimmed-challenge)" pass
+			# trace-puts "pass $data(trimmed-challenge) index $data(pre-challenge-index) bar $data(prompts)"
+			array set data [list time-wait [clock millis] state wait-before-new-challenge]
 			continue
 		    }
 		    # and we reach here if we're still waiting
@@ -573,21 +473,19 @@ snit::widget cwack::cwack {
 	    }
 	    break
 	}
+	$self sample-update-counts
 	set data(handler) [after 10 [mymethod timeout]]
     }
+
     # this method displays the results of each challenge as a scrolling list
-    # change it to make a line of elapsed time n-correct / n-wrong / n-passed / n-total
     method status {args} {
-	set sec [expr {$data(play-time)/1000}]
-	set min [expr {$sec/60}]
-	set sec [expr {$sec%60}]
-	$win.play.text insert end \n normal {*}$args
-	$win.play.text insert end "\n\n$min:$sec $data(n-correct) $data(n-wrong) $data(n-total)" pass
+	$win.play.text insert end {*}$args
 	$win.play.text see end
     }
     method status-line {arg} {
 	$win.play.status-line configure -text $arg
     }
+
     #
     # maintain the count of play time and pause time for the current session in milliseconds
     # also maintain the start time and end time in seconds from unix epoch
@@ -616,283 +514,231 @@ snit::widget cwack::cwack {
 	return $playtime
     }
     
-    #
-    # score the results of a timed session over single characters
-    # take the session log with the accumulated time and session parameters
-    # the 'summary' is a statistical summary of the responses
-    #
-    proc sum {args} { tcl::mathop::+ {*}$args }
-    proc sum2 {args} { tcl::mathop::+ {*}[lmap {x} $args {expr {$x*$x}}] }
-    proc avg {args} { expr {double([sum {*}$args])/[llength $args]} }
-    proc avg2 {args} { expr {double([sum2 {*}$args])/[llength $args]} }
-    proc var {args} { expr {[avg2 {*}$args]-pow([avg {*}$args],2)} }
-    proc quartiles {args} {
-	# this is only accidentally correct according to any of the tedious
-	# definitions given in wikipedia, but it's easy and obvious to write
-	set args [lsort -increasing -real $args]
-	set n [llength $args]
-	set q1 [expr {max(0,min($n-1,int(round($n*0.25))))}]
-	set q2 [expr {max(0,min($n-1,int(round($n*0.50))))}]
-	set q3 [expr {max(0,min($n-1,int(round($n*0.75))))}]
-	list [lindex $args 0] [lindex $args $q1] [lindex $args $q2] [lindex $args $q3] [lindex $args end]
-    }
-    proc percent {n m} { expr {$m ? int(round(100.0*$n/$m)) : 0} }
-    proc init-summary {tag} { dict create tag $tag times {} chars {} }
-    proc tag-summary {sum} { dict get $sum tag }
-    proc times-summary {sum} { dict get $sum times }
-    proc count-summary {sum} { llength [times-summary $sum] }
-    proc time-summary {sum} { sum {*}[times-summary $sum] }
-    proc time2-summary {sum} { sum2 {*}[times-summary $sum] }
-    proc avg-summary {sum} { avg {*}[times-summary $sum] }
-    proc var-summary {sum} { var {*}[times-summary $sum] }
-    proc quartiles-summary {sum} { quartiles {*}[times-summary $sum] }
-    proc chars-summary {sum} { dict get $sum chars }
-    proc char-times-summary {sum char} { if {[dict exists $sum $char]} { dict get $sum $char } else { list } }
-    proc char-count-summary {sum char} { llength [char-times-summary $sum $char] }
-    proc char-exists-summary {sum char} { dict exists $sum $char }
-    proc char-quartiles-summary {sum char} { quartiles {*}[char-times-summary $sum $char] }
-    
-    proc incr-summary {sum char time} {
-	if {$char ni [dict get $sum chars]} { dict lappend sum chars $char }
-	dict lappend sum times $time
-	dict lappend sum $char $time
-	return $sum
-    }
-    
-    proc format-summary {sum} {
-	set n [dict get $sum count]
-	set tag [dict get $sum tag]
-	set avg [dict get $sum avg]
-	set var [dict get $sum var]
-	set rms [expr {sqrt($var)}]
-	set min [dict get $sum min]
-	set max [dict get $sum max]
-	return [format "%5s %3d min %3.1f avg %3.1f rms %3.1f max %3.1f" $tag $n $min $avg $rms $max]
-    }
-    proc session-summary {sum morse session} {
-	set start [lrange $session 0 2]
-	set wpm [lrange $session 3 5]
-	set source [lrange $session 6 8]
-	set ms [expr {([morse-dit-ms [lindex $wpm 1]]+[morse-dit-ms [lindex $wpm 2]])/2}]
-	# this depends on the word end as a ch being spelled END
-	if {[lindex $session end-2] eq {end}} {
-	    set challenges [lrange $session 9 end-3]
-	} else {
-	    set challenges [lrange $session 9 end]
-	}
-	foreach {ch re time} $challenges { 
-	    set l [morse-word-length $morse $ch]
-	    set time [expr {$time/(2+$l)/$ms}]
-	    dict set sum total [incr-summary [dict get $sum total] $ch $time]
-	    if {$ch eq $re} {
-		dict set sum hit [incr-summary [dict get $sum hit] $ch $time]
-	    } elseif {$re eq {}} {
-		dict set sum pass [incr-summary [dict get $sum pass] $ch $time]
-	    } else {
-		# score the correct answer not given as a miss
-		dict set sum miss [incr-summary [dict get $sum miss] $ch $time]
-		# if an incorrect answer was given, score it as a miss, too
-		# should be a prosign and not a #, but details
-		#if {$re ne {}} {
-		#    dict set sum miss [incr-summary [dict get $sum miss] $re $time]
-		#}
-	    }
-	    # puts $entry
-	}
-	if {0} {
-	    set chars [lsort [chars-summary [dict get $sum total]]]
-	    foreach char $chars {
-		set hits {}
-		set misses {}
-		set passes {}
-		if {[char-exists-summary [dict get $sum hit] $char]} {
-		    set hits [lsort -real -increasing [char-times-summary [dict get $sum hit] $char]]
-		}
-		if {[char-exists-summary [dict get $sum miss] $char]} {
-		    set misses [lmap {x} [char-times-summary [dict get $sum miss] $char] {lindex {-} 0}]
-		}
-		if {[char-exists-summary [dict get $sum pass] $char]} {
-		    set passes [lmap {x} [char-times-summary [dict get $sum pass] $char] {lindex {-} 0}]
-		}
-	    }
-	}
-	return $sum
-    }
-    
-    proc init-session-summary {} { dict create total [init-summary total] hit [init-summary hit] miss [init-summary miss] pass [init-summary pass] }
-    
-    proc history-summary {sessions morse {filter {}}} {
-	return {}
-	if {$sessions eq {}} { return {} }
-	set summary [init-session-summary]
-	foreach session $sessions {
-	    if {$filter eq {} || [$filter $session]} {
-		set summary [session-summary $summary $morse $session]
-	    }
-	}
-	set total [dict get $summary total]
-	set hit [dict get $summary hit]
-	set miss [dict get $summary miss]
-	set stats {}
-	lappend stats [list { } [percent [count-summary $hit] [count-summary $total]] {*}[quartiles-summary $hit]]
-	set chars [lsort [chars-summary $total]]
-	if {1} {
-	    # sort chars by dit length
-	    set lengths [lmap c $chars {morse-word-length $morse $c}]
-	    # puts $lengths
-	    set indices [lsort -indices -increasing -integer $lengths]
-	    set chars [lmap i $indices {lindex $chars $i}]
-	}
-	foreach char $chars {
-	    set ntot [char-count-summary $total $char]
-	    set nhit [char-count-summary $hit $char]
-	    set nmiss [char-count-summary $miss $char]
-	    # puts "$char total $ntot hit $nhit miss $nmiss"
-	    lappend stats [list $char [percent $nhit [expr {$nmiss+$nhit}]] {*}[char-quartiles-summary $hit $char]]
-	}
-	return $stats
-    }
-    
-    method history-update {} {
-	set data(summary) [history-summary $data(history) [$options(-dict)]]
-    }
-    
     method score-session {} {
-	# puts "score-session"
-	# record start time, end time, elapsed trial time, session length
-	$self append-cwack-history $data(session-log)
-	$self history-update
-	set s [session-summary [init-session-summary] [$options(-dict)] $data(session-log)]
-	return "[percent [count-summary [dict get $s hit]] [count-summary [dict get $s total]]]% correct"
+	$self append-cwack-history "[list \
+					$options(-prompt-wpm) wpm \
+					$options(-initial-dits) dits \
+					$options(-pool-size) pool \
+					$options(-bar-height) bar \
+					$options(-word-list) words \
+					$data(session-time) min \
+					$data(repeated) repeated \
+					$data(repeated-unique) unique-rep \
+					$data(completed) completed \
+					[clock format [clock seconds] -format %Y-%m-%d-%H:%M]]\n\
+					$data(prompt-wrong-unique)\n"
     }
-    
-    method score-current {} {
-	set s [session-summary [init-session-summary] [$options(-dict)] $data(session-log)]
-	set total [count-summary [dict get $s total]]
-	if {$total == 0} {
-	    set data(hitpct) 100
-	} else {
-	    set data(hitpct) [percent [count-summary [dict get $s hit]] $total]
-	}
-    }
-    
-    # score the results of a single challenge
-    method score-challenge {} {
-	lappend data(session-log) $data(pre-challenge-name) $data(trimmed-response) $data(response-time)
-	# puts "score-challenge {$data(pre-challenge-name)} {$data(trimmed-response)} $data(response-time) ms"
-    }
-    
-    proc sample-choose-i {n} { return [expr {int(rand()*$n)}] }
-    proc sample-choose {x} { return [lindex $x [sample-choose-i [llength $x]]] }
-    proc sample-shuffle {x} {
+
+    proc list-choose-i {n} { return [expr {int(rand()*$n)}] }
+    proc list-choose {x} { return [lindex $x [list-choose-i [llength $x]]] }
+    proc list-shuffle {x} {
 	set y {}
 	while {[llength $x]} {
-	    lappend y [lindex $x [set i [sample-choose-i [llength $x]]]]
+	    lappend y [lindex $x [set i [list-choose-i [llength $x]]]]
 	    set x [lreplace $x $i $i]
 	}
 	return $y
     }
     
-    # sample make called at start
-    # should make the overall collection of prompts
-    # and the sub-collection which will be the initial working collection of prompts
-    # the working collections are all integer indexes into the overall collection
-    method sample-make {} {
-	if {$data(current-words-list) eq {} || $data(words-list-name) ne $data(current-words-list-name)} {
-	    # load the word list
-	    package require cwack::words-$data(words-list-name)
-	    # set the name of the current word list
-	    set data(current-words-list-name) $data(words-list-name)
-	    # set the current word list
-	    set data(current-words-list) [words-$data(words-list-name)]
-	    # start the word list index at the specified difficulty level
-	    set data(word-list-index) [expr {int($options(-difficulty) * [llength $data(current-words-list)] / 100)}]
-	    # build the current prompt set
-	    set data(current-prompt-set) {}
-	    for {set i $data(prompt-set-size)} {$i > 0} {incr i -1} {
-		# puts "add $data(word-list-index) {[$self sample-name  $data(word-list-index)]} #[llength $data(current-prompt-set)]"
-		lappend data(current-prompt-set) $data(word-list-index)
-		incr data(word-list-index)
+    method word-load {} {
+	# trace-puts "word-load $options(-word-list)"
+	# load the word list
+	package require cwack::words-$options(-word-list)
+	# set the current word list
+	set data(word-list) [words-$options(-word-list)]
+	# compute the dits for each prompt
+	set data(word-dits) [dict create]
+	set last-word-dits 0
+	set data(max-word-index) [llength $data(word-list)]
+	for {set i 0} {$i < $data(max-word-index)} {incr i} {
+	    set w [$self word-name $i]
+	    $self set-word-dits $i [morse-dit-length $options(-dict) $w]
+	    # puts "$i: $w: [$self word-dits $i]"
+	    if {[$self word-dits $i] < ${last-word-dits}} {
+		error "word=list not in dit length sorted order at $i: $w"
 	    }
 	}
-	return $data(current-prompt-set)
+
+	# find word-dits-min and word-dits-max
+	set data(word-dits-min) [$self word-dits 0]
+	set data(word-dits-max) [$self word-dits [expr {[llength $data(word-list)]-1}]]
+
+	# foreach group of prompts with the same dit length, shuffle them
+	catch {unset i0 i1}
+	for {set i 0} {$i < [llength $data(word-list)]} {incr i} {
+	    if { ! [info exists i0]} {
+		set i0 $i
+		set i1 $i
+		set dits0 [$self word-dits $i0]
+	    } elseif {[$self word-dits $i] == $dits0} {
+		set i1 $i
+	    } else {
+		# shuffle the sub list
+		if {$i0 < $i1} {
+		    set data(word-list) [lreplace $data(word-list) $i0 $i1 {*}[list-shuffle [lrange $data(word-list) $i0 $i1]]]
+		}
+		set i0 $i
+		set i1 $i
+		set dits0 [$self word-dits $i0]
+	    }
+	}
+    }
+
+    # perform a binary search for the specified dits in the current word list
+    method sample-index-for-dits {dits} {
+	set n [llength $data(word-list)]
+	# trace-puts "sample-index-for-dits $dits, min $data(word-dits-min) max $data(word-dits-max) n $n"
+	if {$dits <= $data(word-dits-min)} { 
+	    return 0 
+	}
+	if {$dits >= $data(word-dits-max) || $dits eq {end}} {
+	    return [expr $n-5*$options(-pool-size)] 
+	}
+	for {set i 0} {$i < $n} {incr i} {
+	    if {[$self word-dits $i] < $dits} continue
+	    # trace-puts "$i [$self word-dits $i] $dits"
+	    return $i
+	}
+	error "sample-index-for-dits $dits not found"
     }
     
-    method sample-draw-index {} {
-	return [sample-choose $data(current-prompt-set)]
+    # sample make called at start
+    # makes the initial working collection of prompts
+    # the working collections are all integer indexes into the overall collection
+    method prompt-make {} {
+	# start the word list index at the specified difficulty level
+	set data(word-list-index) [$self sample-index-for-dits $options(-initial-dits)]
+	set data(init-index) $data(word-list-index)
+
+	# build the current prompt set
+	set data(prompts) [dict create]
+	for {set i $options(-pool-size)} {$i > 0} {incr i -1} {
+	    dict set data(prompts) $data(word-list-index) 0
+	    incr data(word-list-index)
+	}
+	
+	# compute the range of dits of the prompt pool
+	$self prompt-dits-range
+
+	# update the end-index and derived values
+	$self sample-update-counts
     }
     
-    method sample-name {i} {
-	return [lindex $data(current-words-list) $i]
+    method prompt-set {} { return [dict keys $data(prompts)] }
+    
+    method prompt-dits-range {} {
+	set min 100000
+	set max 0
+	foreach i [$self prompt-set] {
+	    set dits [$self word-dits $i]
+	    if {$dits < $min} { set min $dits }
+	    if {$dits > $max} { set max $dits }
+	}
+	set data(dits-min) $min
+	set data(dits-max) $max
     }
     
+    method n-prompt-promoted {} { llength $data(prompt-promoted) }
+
+    method n-prompt-right {} { llength $data(prompt-right) }
+
+    method n-prompt-wrong {} { llength $data(prompt-wrong) }
+
+    method n-prompt-wrong-unique {} { llength $data(prompt-wrong-unique) }
+
+    method n-prompt-total {} { llength $data(prompt-total) }
+    
+    method sample-draw-index {} { return [list-choose [$self prompt-set]] }
+    
+    method sample-update-counts {} {
+	set data(session) 0
+	set data(end-index) $data(word-list-index)
+	set data(completed) [$self n-prompt-right]
+	set data(repeated) [$self n-prompt-wrong]
+	set data(repeated-unique) [$self n-prompt-wrong-unique]
+    }
+
+    # FIX.ME - this blows up in the pool size is larger than the word-list size
     method sample-replace-index {i} {
-	set j [lsearch -exact $data(current-prompt-set) $i]
-	if {$j < 0} {
+	if { ! [dict exists $data(prompts) $i]} {
 	    error "sample-replace-index $i there is no such index in prompt set"
 	}
-	# puts "replace $i {[$self sample-name  $i]} with $data(word-list-index) {[$self sample-name  $data(word-list-index)]} #[llength $data(current-prompt-set)]"
-	set data(current-prompt-set) [lreplace $data(current-prompt-set) $j $j $data(word-list-index)]
+	dict unset data(prompts) $i
+	dict set data(prompts) [expr {$data(word-list-index)%$data(max-word-index)}] 0
 	incr data(word-list-index)
+	$self prompt-dits-range
+	$self sample-update-counts
     }
 	
+    method word-name {i} { return [lindex $data(word-list) $i] }
+    
+    method word-dits {i} { return [dict get $data(word-dits) $i] }
+
+    method set-word-dits {i dits} { dict set data(word-dits) $i $dits }
+    
     #
     # play-tab
     #
     method play-tab {w} {
-	array set data {
-	    session-stamps {}
-	    play/pause 0
-	    session-time 0
-	    response-time 0
-	    session-time-limit 100
+	array set data [list \
+			    session-stamps {} \
+			    play/pause 0 \
+			    session-time [format-time 0] \
+			    response-time 0 \
+			    session-time-limit 100 \
+			    dits-min 1 \
+			    dits-max 1 \
+			    init-index 0 \
+			    end-index 0 \
+			    ]
+
+	$self sample-update-counts
+
+	# the frame
+	pack [ttk::frame $w] -expand true -fill both
+	pack [text $w.text -height 4 -width 16 -background lightgrey -font {Courier 40 bold}] \
+	    -side top -expand true -fill both
+	pack [ttk::button $w.play -text Play -command [mymethod play-button play/pause]] -side top
+	pack [ttk::label $w.status-line -justify center] -side top -fill x -expand true
+
+	pack [ttk::labelframe $w.score-line] -side top -fill x -expand true
+	sdrtk::llabel $w.score-line.session-time -label Elapsed -textvariable [myvar data(session-time)] -width 6
+	sdrtk::llabel $w.score-line.repeated -label Repeated -textvariable [myvar data(repeated)] -width 4
+	sdrtk::llabel $w.score-line.repeated-unique -label Unique -textvariable [myvar data(repeated-unique)] -width 4
+	sdrtk::llabel $w.score-line.completed -label Completed -textvariable [myvar data(completed)] -width 4
+	sdrtk::llabel $w.score-line.dits-min -label {Min Dits} -textvariable [myvar data(dits-min)] -width 4
+	sdrtk::llabel $w.score-line.dits-max -label {Dits Max} -textvariable [myvar data(dits-max)] -width 4
+	
+	$w.score-line.repeated configure -foreground $options(-wrong-color)
+	$w.score-line.repeated-unique configure -foreground $options(-wrong-color)
+	$w.score-line.completed configure  -foreground $options(-right-color)
+
+	foreach win {session-time repeated repeated-unique completed dits-min dits-max} {
+	    $w.score-line.$win configure -font {Courier 32 bold} -anchor e -justify right -labelanchor n
+	    pack $w.score-line.$win -side left -fill x -expand true
 	}
 
-	# the frame is gridded ten columns
-	pack [ttk::frame $w] -expand true -fill both
-	set row -1
-	grid [text $w.text -height 4 -width 16 -background lightgrey -font {Courier 40 bold}] -row [incr row] -column 0 -columnspan 10 -sticky ew
-	bind $w.text <KeyPress> {}; # this isn't taking effect
-	grid [ttk::button $w.play -text Play -command [mymethod play-button play/pause]] -row [incr row] -column 0 -columnspan 10
-	grid [ttk::label $w.status-line] -row [incr row] -column 0 -columnspan 10
-	grid [ttk::frame $w.hbar0 -height 8 -borderwidth 2 -relief sunken ] -row [incr row] -column 0 -columnspan 10 -sticky ew
-	cwack::progressbar %AUTO% -window $w -var timepct -row [incr row] -column 0 -title {Time: } -foreground $data(bluish-color) -background grey -variable [myvar data(timepct)]
-	cwack::progressbar %AUTO% -window $w -var hitpct -row $row -column 5 -title {Score: } -foreground $data(bluish-color) -background $data(reddish-color) -variable [myvar data(hitpct)]
-	grid [ttk::frame $w.hbar1 -height 8 -borderwidth 2 -relief sunken ] -row [incr row] -column 0 -columnspan 10 -sticky ew
-	foreach vars { {difficulty spread} {wpm session}} {
-	    incr row
-	    set column 0
-	    foreach var $vars {
-		cwack::lscale %AUTO% -window $w -var $var -row $row -column $column  -variable [myvar options(-$var)] \
-		    -text "$options(-$var-label): " \
-		    -from [lindex $options(-$var-values) 0] -to [lindex $options(-$var-values) end] -format %.1f \
-		    -command [mymethod update -$var]
-		incr column 5
+	pack [ttk::frame $w.hbar0 -height 16 -borderwidth 2 -relief sunken ] -side top -fill x -expand true
+
+	# prompt-wpm prompt-tone prompt-gain initial-dits pool-size bar-height word-list session-minutes
+	pack [ttk::frame $w.grp0 ] -side top -fill x -expand true
+	foreach name {prompt-wpm prompt-tone prompt-gain initial-dits pool-size bar-height word-list session-minutes} {
+	    pack [sdrtk::lspinbox $w.$name] -in $w.grp0 -side left
+	    $w.$name configure -label $options(-$name-label)
+	    switch -exact $name {
+		word-list { $w.$name configure -values $options(-word-list-values) }
+		default { $w.$name configure {*}[expand-from-to-incr {*}$options(-$name-values)] }
 	    }
+	    $w.$name configure -textvariable [myvar options(-$name)] \
+		-command [mymethod update -$name] \
+		-font {* 20 bold} \
+		-width 4 \
+		-justify right \
+		-labelanchor n
 	}
-	grid [ttk::frame $w.hbar2 -height 8 -borderwidth 2 -relief sunken ] -row [incr row] -column 0 -columnspan 10 -sticky ew
-	foreach vars { {tone challenge-tone} {dah-offset gain} } {
-	    incr row
-	    set column 0
-	    foreach var $vars {
-		cwack::lscale %AUTO% -window $w -var $var -row $row -column $column  -variable [myvar options(-$var)] \
-		    -text "$options(-$var-label): " \
-		    -from [lindex $options(-$var-values) 0] -to [lindex $options(-$var-values) end] -format %.1f \
-		    -command [mymethod update -$var]
-		incr column 5
-	    }
-	}
-	grid [ttk::frame $w.hbar3 -height 8 -borderwidth 2 -relief sunken ] -row [incr row] -column 0 -columnspan 10 -sticky ew
-	foreach c {0 1 2 3 4 5 6 7 8 9} { grid columnconfigure $w $c -weight 1 }
-	incr row
-	set scolumn 0
-	#  odict
-	foreach var {keyer swap mode} {
-	    cwack::lradiomenubutton %AUTO% -window $w -var $var -row $row -column $scolumn -variable [myvar options(-$var)] \
-		-text "$options(-$var-label): " -values $options(-$var-values)
-	    incr scolumn 2
-	}
-	# keyer, swap, mode, favor single letters, favor words, no triple letters, preferred code dict
+	$w.word-list configure -width 10
+	ttk::style configure TSpinbox -arrowsize 40
+	
 	return $w
     }
     method play-button {but} {
@@ -964,54 +810,39 @@ snit::widget cwack::cwack {
 	    normal "Echo the code back and Echo will collect statistics on your speed and accuracy."
 	return $w
     }
-    method update {opt val} {
+    method update {opt {val {**NOT-PROVIDED**}}} {
+	if {$val eq {**NOT-PROVIDED**}} {
+	    set val $options($opt)
+	}
 	# puts "update $opt $val"
 	set options($opt) $val
 	switch -- $opt {
-	    -session {}
-	    -difficulty {}
-	    -spread {}
-	    -wordish {}
-	    -wpm { 
+	    -session-minutes {}
+	    -prompt-wpm { 
 		::options cset -$options(-chk)-wpm $val
-		::options cset -$options(-dti1)-wpm $val
-		::options cset -$options(-kbd)-wpm $val 
-		::options cset -$options(-key)-wpm $val
-		::options cset -$options(-dti2)-wpm $val
 	    }
-	    -challenge-tone { 
+	    -prompt-tone { 
 		set cfreq $val
 		::options cset -$options(-dto1)-freq $cfreq
 		::options cset -$options(-cho)-freq $cfreq
-		$self update -dah-offset $options(-dah-offset)
 	    }
-	    -char-space { ::options cset -$options(-chk)-ils $val }
-	    -word-space { ::options cset -$options(-chk)-iws $val }
-	    -tone { 
-		set rfreq $val
-		::options cset -$options(-kbdo)-freq $rfreq
-		::options cset -$options(-keyo)-freq $rfreq
-		$self update -dah-offset $options(-dah-offset)
-	    }
-	    -swap -
-	    -mode {
-		::options cset -$options(-key)$opt $val
-	    }
-	    -dah-offset {
-		set cfreq [expr {$options(-challenge-tone)+$val}]
-		::options cset -$options(-chk)-two $cfreq
-		::options cset -$options(-cho)-two $cfreq
-		set rfreq [expr {$options(-tone)+$val}]
-		::options cset -$options(-kbd)-two $rfreq
-		::options cset -$options(-key)-two $rfreq
-		::options cset -$options(-kbdo)-two $rfreq
-		::options cset -$options(-keyo)-two $rfreq
-	    }
-	    -gain {
+	    -prompt-gain {
 		::options cset -$options(-out)-gain $val
 	    }
-	    -keyer {
-		::options cset -$options(-key)$opt $val
+	    -initial-dits {
+		if {$data(word-list) ne {}} { $self prompt-make }
+	    }
+	    -pool-size {
+		if {$data(word-list) ne {}} { $self prompt-make }
+	    }
+	    -bar-height {
+	    }
+	    -word-list {
+		$self word-load
+		$self prompt-make
+	    }
+	    -dict {
+		# trace-puts "update $opt $val"
 	    }
 	    default { error "uncaught option update $opt" }
 	}
@@ -1022,7 +853,7 @@ snit::widget cwack::cwack {
     #
     method exposed-options {} { 
 	return {
-	    -dict -chk -cho -key -keyo -kbd -kbdo -dec1 -dec2 -dto1 -dto2 -dti1 -dti2 -out -cas -length
+	    -chk -cho -dec1 -dec2 -dto1 -dto2 -dti1 -dti2 -out 
 	}
     }
     
@@ -1031,10 +862,6 @@ snit::widget cwack::cwack {
 	    -dict { return {dictionary for decoding morse} }
 	    -chk { return {challenge encoder} }
 	    -cho { return {challenge oscillator} }
-	    -kbd { return {response keyboard} }
-	    -kbdo { return {response keyboard oscillator} }
-	    -key { return {response keyer} }
-	    -keyo { return {response keyer oscillator} }
 	    -dec1 { return {challenge cw decoder} }
 	    -dec2 { return {response cw decoder} }
 	    -dto1 { return {challenge tone decoder} }
@@ -1042,8 +869,6 @@ snit::widget cwack::cwack {
 	    -dti1 { return {challenge time decoder} }
 	    -dti2 { return {response time decoder} }
 	    -out { return {output gain} }
-	    -cas { return {keyboard keys} }
-	    -length { return {length of challenges} }
 	    default { puts "no info-option for $opt" }
 	}
     }
@@ -1055,71 +880,47 @@ snit::widget cwack::cwack {
     }
 }
 
-#
-# todo 2020-06-07
-# [x] implement color blind friendly colors reddish #d81b60, bluish #1e88e5
-# [x] accumulate statistics to startup file
-# [x] output statistics into stats tab
-# [ ] output layered statistics to show progress
-# [ ] use statistics to target drills
-# todo 2020-09-15
-# [x] optional repeat after miss or pass
-# [-] only three repeats?
-# [x] make pie chart widget
-# [x] pie chart timer countdown
-# [x] pie chart score display
-# [x] make pie charts round
-# [x] center pie chart titles and captions
-# [x] unify challenge/response wpm
-# [x] challenge tone in
-# [x] response tone in Hz
-# [x] move game status messages to status line
-# [x] figure out how to avoid breaking in, ah, let the user finish, wait for space
-# [x] make status start with newline rather than end with one?
-# [ ] summarize saved statistics
-# [-] only score word spaces when the required space has passed, not when you cross the decision boundary.
-#       it's already waiting for 6 dits of key up to mark a word space
-# [x] fix the iambic keyer selector
-# [x] move setup controls to bottom of play-tab
-# [x] eliminate setup-tab
-# [ ] eliminate dial-tab, make dial controls optional popup window
-# [x] how about parameterizing progress by the distribution of dit-lengths?
-#       so symbols are drawn from distribution with specified mean and sd
-#       the mean centers the symbol length, the sd spreads the symbol length,
-#       just give characters and words blindly
-# [x] add dah-offset scale
-# [x] refactor labeled scales
-# [x] break scales into two columns
-# [ ] change pies to progress bars
-# [ ] add keyer setup control
-# [ ] add button to favor single letters over words.
-# [ ] add button to favor words over single letters.
-# [ ] add button to drop tripled letters.
-# [ ] add button to specify the preferred code dictionary for output
-#       recommend farsi, hebrew, arabic, or wabun for eliminating visual cues
-# [-] add button to drop the non-english characters 
-# [-] add button to drop the less used punctuation marks
-# [-] accumulate running mean and sd and monte carlo accept/reject candidates
-#       according to how they update the running mean and sd.
-# [x] sample-make should deal with fractional difficulty and spread
-# [ ] starting from nil, discover the student's ability and push the boundaries
-# [ ] should just start pushing letter combinations when the letters are known
-# [ ] what happens if letter frequency is inversely proportional to dit length?
-# [x] rewrite builtin to include <SK> style prosigns rather than exotic single characters
-# [x] * is not a widely used abbreviation for <SK>
-# [-] * and % would be useful single character abbreviations
-# [x] expand allowed dit lengths beyond known single character dit lengths
-# [ ] add user button to controls, segregate setups by user, allow multiple users
-# [x] some kind of glitch in the timeout loop, pause/play fixes it, 
-#	different prosign convention in keyer-ascii puts than in dict.
-# [x] is volume broken? dah-offset broken? yes, all option updates were broken
-# [ ] simplify code
-# [ ] rewrite into julia
-#----------------
-# [ ] score only the first attempt at any challenge, not the misses on retries, nor the
-#	final success on retries.
-# [ ] group by number of elements rather than overall timing. 
-#	[e,t][i,a,n,m][s,u,r,d,w,k,g,o,ee,et,te,tt]...
-# [ ] adjust difficulty on score on last 4 challenges,
-#       75% or better increase, 50% hold, less than 50% decrease difficulty
-# [ ] lock out key while until challenge is finished
+# todo 2026-11-19
+# parameters:
+#	prompt-wpm - prompt keyer words per minute
+#	prompt-tone - prompt keyer sidetone frequency
+#	prompt-gain - prompt keyer volume
+#	init-dits - target prompt start dits
+#	pool-size - the number of working prompts in the pool
+#	bar-height - the number of correct answers to graduate a prompt from the pool
+#	word-file - the word file that supplies the prompts
+#	session - the time limit for sessions
+# computed:
+#	init-index - the index into word-file which is closest to init-dits
+#	dits-min - the dits of the first prompt in word-file
+#	dits-max - the dits of the last prmmpt in word-file
+# loop vars:
+#	prompts - dictionary of prompt pool, keyed by word-file index, value is number of correct responses
+#	prompt-index - index of prompt chosen
+#	prompt-string - [lindex word-file prompt-index]
+#	index - current index into word-file for picking new pool entries
+# session vars;
+#	time - elapsed practice time
+#       completed - prompt-index - init-index - pool-size
+#	prompt-promotoed - enough correct prompt responses to count as done
+#	prompt-right - correct prompt responses
+#	prompt-wrong - incorrect prompt responses
+#	prompt-pass - unanswered prompts
+#	n-total - number of prompts
+#	init-index - first and lowest index in session
+#	end-index - last and highest index in session
+# todo 2026-12-13
+# [ ] redo the options panel as a list of options, include both sdrtcl and cwack
+# [ ] redo the decoder using the detone components
+# [ ] add a stereo to mono component to decode to localize sound
+# [ ] only one word-list with filters and random decimation
+# [ ] remedial session after main session, redo the repeated uniques at higher bar
+#     or maybe just raise the bar on the repeated to give more practise in line
+# [ ] simplify the data kept, challenge prompts should be normalized on input
+# [ ] allow stretched word space?
+# [x] compute digrams and space-grams from the overlearn set
+#     digram list composed from digrams in the original set
+#     space-grams from initial and terminal letters, and from letters bracketing a space
+# [x] build digit and alnum word lists of digrams and spaced digrams
+# [ ] add singletons to digit and alnum word lists
+# [ ] add the Canadian province, Mexican state, and element abbrevs.

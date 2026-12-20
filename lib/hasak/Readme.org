@@ -1,0 +1,15 @@
+* hasak.tcl - a tcl/jack controller for the Ham And Swiss Army Keyer.
+** prototype hasak controller features in Tcl/Tk/Snit/Jack
+** multi window layout,
+   all windows can be torn out and live at top level
+   or folded back into shared top levels
+   don't know if I need multi-device.
+*** MIDI logging window, all incoming and outgoing MIDI messages
+*** MIDI state table, all active MIDI messages and the most recent 
+    value, sort of a MIDI-Learn table for identifying the activity.
+*** Control panel / Dashboard.
+    The widgets for a subset of controls needed to program a particular
+    aspect of hasak.
+**** Subset selected by hashtag
+**** Laid out by hash tag as well
+**** Organized for tabbed interaction

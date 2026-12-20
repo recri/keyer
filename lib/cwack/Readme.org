@@ -1,0 +1,40 @@
+* cwack - like a duck - continuous wave acknowledge
+  Practice quacking like a cw op, get the ear training
+  and the manual skills for keying an oscillator 
+  A long term project for practicing morse code.
+* Learn to hear morse code and to make the sounds yourself
+  Don't worry about what it means in the beginning.
+  Your immediate goal it to hear the code which the
+  computer is keying, to key the same pattern back to
+  the computer, and to recognise whether you got it
+  right or wrong.
+* But don't obsess, your goal is to hear the prompt and
+  remember it clearly enough to key it back.  
+------------------------------------------------------------------------
+hasak-ino
+------------------------------------------------------------------------
+[ ] make hasak go into sleep mode on inactivity and wake on
+    paddle activity or usb activity or on a timer.
+[ ] combine hasak with a battery and charge controller to charge
+    on USB connection.
+------------------------------------------------------------------------
+cwack.tcl
+------------------------------------------------------------------------
+[ ] add log page to cwack, log all prompts given, all responses
+    received, and their consequence.  Note option changes, too.
+[ ] add a digram word list, all pairs of letters and numbers
+    with and without a space.  Because you don't really know a 
+    symbol until you can hear it in juxtaposition with all the 
+    others.
+[ ] add a unigram word list, all letters, numbers, punctuation,
+    and prosigns as singletons.
+[ ] show more information about prompts than right/wrong, dits,
+    times wrong, ...
+[ ] collect the errors from the log and make a special torture
+    session to get them right
+[ ] if you get the prompt right on the first try, you pass,
+    otherwise you need to get the prompt right bar height times.
+[ ] you can put the keyer back into cwack, if you can send the
+    key presses into the computer.
+[ ] you can make cwack control the keyer speed if the keyer is
+    hasak and you have a Tcl hasak controller.

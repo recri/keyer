@@ -1,4 +1,4 @@
-SUBDIRS= morse sdrkit sdrtk sdrutil sdrtcl sdrtcltk faust faustk cantk cwack
+SUBDIRS= morse sdrkit sdrtk sdrutil sdrtcl sdrtcltk faust faustk cantk cwack hasak
 
 .PHONY: all clean all-clean
 

@@ -1,0 +1,1041 @@
+package provide cwack::words-alnum 1.0
+proc words-alnum {} { return [split {5E
+E5
+5I
+4E
+E4
+6E
+E6
+5T
+I5
+T5
+5A
+E3
+I4
+I6
+E7
+A5
+4T
+T4
+N5
+6T
+7E
+3E
+5S
+5N
+6I
+4I
+T6
+S5
+S4
+3I
+T3
+6N
+8E
+D5
+A4
+4N
+H5
+N6
+7T
+E2
+5M
+5H
+5U
+4A
+6S
+5D
+T7
+2E
+U5
+S6
+E8
+R5
+I7
+6A
+A6
+I3
+N4
+5R
+M5
+3T
+7I
+4S
+4U
+2T
+N3
+M6
+8T
+5B
+4D
+4H
+5 E
+6M
+8I
+2I
+5F
+E 5
+5V
+3S
+H6
+R4
+S7
+E1
+5W
+R6
+T8
+W5
+9E
+6U
+7A
+1E
+4M
+D6
+5L
+3A
+L5
+D4
+S3
+F5
+U6
+U4
+3N
+E9
+K5
+A3
+G5
+M4
+B5
+V5
+7S
+T2
+N7
+4R
+A7
+H4
+6R
+I2
+5G
+I8
+6D
+5K
+6H
+7N
+4K
+A2
+D3
+L6
+8S
+K4
+M3
+3U
+4V
+K6
+A8
+I1
+W4
+V4
+X5
+3H
+6K
+4G
+8N
+E0
+6B
+V6
+9I
+B6
+I9
+7D
+H7
+1I
+B4
+G6
+T 5
+N2
+Z5
+R3
+H3
+4W
+W6
+4L
+3M
+9T
+P5
+2S
+I 5
+U3
+F4
+5O
+8A
+2N
+7R
+4 E
+D7
+3D
+6V
+2A
+1T
+U7
+5P
+5C
+S2
+5 I
+6L
+5Z
+G4
+7U
+4B
+O5
+3R
+6G
+M7
+5 T
+S8
+0E
+R7
+6 E
+6F
+F6
+T1
+N8
+E 4
+E 6
+7M
+T9
+C5
+7H
+6W
+L4
+4F
+5X
+A 5
+7W
+6 I
+F3
+2R
+4P
+8H
+M8
+L3
+N1
+4X
+D8
+T 4
+X4
+1N
+7V
+X6
+7B
+N9
+4Z
+3F
+3L
+H8
+Z4
+N 5
+W7
+J5
+P4
+9N
+6O
+3V
+W3
+6 T
+U8
+5 N
+0I
+5Q
+K3
+5Y
+U2
+Q5
+L7
+2M
+7L
+4C
+T0
+G7
+C4
+E 3
+S9
+3B
+I 4
+9S
+5J
+R2
+4O
+3K
+M2
+D2
+3 E
+H2
+9A
+P6
+K7
+6X
+6P
+2U
+I 6
+V7
+8D
+V3
+4 I
+E 7
+A9
+R8
+6C
+1S
+T 6
+7G
+3W
+8R
+7K
+S1
+7 E
+5 S
+B3
+A1
+G3
+F7
+B7
+Z6
+0T
+2D
+C6
+1A
+3G
+I0
+O6
+Y5
+7F
+4 T
+S 5
+5 A
+8M
+2H
+8U
+6Z
+O4
+4Y
+8G
+6 N
+2V
+2 E
+A 4
+L8
+8W
+3 I
+D1
+N 4
+8L
+4Q
+4 N
+1H
+8F
+C7
+7O
+9R
+Q4
+L2
+C3
+K8
+4 S
+H 5
+G8
+5 D
+4J
+M9
+6Q
+3O
+P3
+6Y
+9H
+5 H
+0A
+5 M
+I 3
+U 5
+F2
+M 5
+E 8
+B2
+F8
+3 T
+N0
+7Z
+3X
+V2
+U9
+G2
+3Z
+9U
+Y4
+2F
+Z3
+3C
+E 2
+R1
+K2
+U1
+9M
+6 S
+B8
+7C
+Q6
+2B
+6J
+8 E
+8K
+W2
+T 3
+7 T
+R9
+D9
+6 A
+H1
+S 6
+8B
+3P
+W8
+8V
+M1
+T 7
+5 R
+2K
+1M
+O3
+Z7
+P7
+O7
+0N
+1D
+J6
+1R
+2L
+A0
+Y6
+5 U
+7X
+X3
+A 6
+D 5
+I 7
+2G
+X7
+7 I
+1U
+R 5
+2W
+S 4
+9D
+J4
+7P
+4 A
+N 6
+V8
+S0
+H9
+0S
+4 U
+T 8
+6 D
+2O
+K1
+3Y
+Z8
+E 9
+X2
+0U
+H 4
+9B
+4 H
+D 4
+U0
+P8
+7 A
+7 N
+9V
+M 4
+I 2
+2X
+8Z
+4 R
+F 5
+8X
+5 B
+4 D
+L9
+H 6
+Z2
+3J
+R 6
+9K
+5 F
+0D
+5 G
+2Z
+L 5
+V1
+G 5
+8P
+1K
+O8
+J3
+H0
+8C
+N 3
+O2
+9W
+W1
+Q3
+W9
+U 4
+1V
+3 S
+T 2
+1L
+1F
+C2
+1G
+9L
+6 M
+8O
+U 6
+6 H
+G1
+5 W
+I 8
+X8
+2 T
+A 3
+7 S
+V9
+G9
+V 5
+1B
+6 R
+8 T
+3 N
+9F
+9 E
+1 E
+7Y
+K 5
+2 I
+B1
+3 A
+8 I
+S 7
+N 7
+0M
+R0
+D 6
+E 1
+2C
+D0
+6 U
+5 L
+Q7
+P2
+W 5
+R 4
+J7
+1W
+Y7
+A 7
+L1
+5 V
+2P
+B 5
+F9
+4 M
+M 6
+Y3
+5 K
+7Q
+7J
+C8
+K9
+9G
+B9
+M0
+3Q
+0R
+S 3
+F1
+0H
+K 4
+N 8
+Z 5
+Z1
+I 1
+R 3
+8Y
+C9
+2Q
+0K
+4 F
+S 8
+B 4
+4 B
+G0
+J8
+L 6
+W 6
+9X
+4 G
+2 A
+N 2
+Y8
+G 4
+4 W
+8Q
+L 4
+U 3
+T 9
+B 6
+2 S
+Y2
+6 K
+9P
+V 4
+0B
+W 4
+Q2
+5 P
+P1
+5 C
+8J
+1 I
+8 N
+3 D
+E 0
+R 7
+3 H
+1Z
+Z9
+1 T
+3 M
+9Z
+4 L
+O1
+3 R
+2 N
+1O
+0W
+1X
+1C
+9 T
+F 6
+8 A
+6 L
+6 F
+C1
+X 5
+A 8
+Q8
+J2
+D 3
+7 H
+X9
+O9
+5 X
+0L
+G 6
+U 7
+2Y
+I 9
+9C
+0V
+7 M
+5 O
+X1
+L0
+S 2
+7 U
+H 7
+7 D
+0F
+K0
+6 B
+V0
+T 1
+B0
+K 6
+O 5
+D 7
+2J
+5 Z
+4 K
+V 6
+1P
+7 R
+6 V
+W0
+C 5
+H 3
+4 V
+9 I
+F 4
+6 G
+3 U
+P 5
+M 7
+6 W
+M 3
+P9
+9O
+8 S
+0 E
+A 2
+F0
+0G
+O 4
+H 8
+C 6
+2 D
+J1
+3 L
+8 U
+A 9
+2 R
+P0
+3 W
+R 8
+V 3
+W 3
+0P
+D 8
+7 B
+F 7
+S 9
+4 C
+Y1
+M 2
+8 R
+C 4
+X 4
+8 M
+4 P
+L 3
+Q9
+O 6
+2 U
+3 B
+X 6
+N 9
+4 X
+0C
+4 Z
+R 2
+5 Q
+1Q
+Z 4
+8 D
+A 1
+8 H
+B 3
+I 0
+7 V
+F 3
+1Y
+Y9
+Q1
+G 3
+9Y
+P 4
+1 N
+3 K
+2 M
+1J
+X0
+S 1
+1 A
+9Q
+P 6
+7 W
+Z 6
+6 P
+Z0
+6 C
+W 7
+M 8
+H 2
+3 F
+7 K
+9 S
+J9
+5 Y
+0 T
+6 X
+V 7
+U 2
+9 A
+U 8
+0X
+K 7
+5 J
+1 S
+T 0
+3 G
+L 7
+G 7
+7 F
+0 I
+O0
+Y 5
+0Z
+D 2
+C0
+6 Z
+Q 5
+7 L
+K 3
+6 O
+4 O
+7 G
+N 1
+9J
+B 7
+2 H
+J 5
+0O
+3 V
+9 N
+X 3
+L 8
+Q 6
+U 1
+1 H
+3 C
+8 W
+D 9
+2 G
+N 0
+O 3
+V 8
+3 P
+3 O
+0Q
+K 8
+7 P
+7 X
+R 9
+P 3
+1 U
+F 2
+W 8
+3 X
+J 4
+8 L
+Z 3
+W 2
+9 R
+6 Y
+G 2
+K 2
+7 O
+9 M
+4 J
+0 A
+4 Q
+2 F
+6 J
+H 1
+Q 4
+8 K
+1 D
+G 8
+2 L
+0J
+8 F
+L 2
+R 1
+U 9
+1 M
+V 2
+9 U
+3 Z
+D 1
+2 W
+B 2
+Y0
+S 0
+1 R
+0Y
+M 9
+O 7
+8 G
+P 7
+7 C
+M 1
+Y 6
+F 8
+8 V
+2 K
+2 V
+Z 7
+H 9
+9 H
+J 6
+0 N
+C 7
+B 8
+2 B
+9 D
+8 B
+J0
+X 7
+4 Y
+Q0
+A 0
+C 3
+7 Z
+6 Q
+Y 4
+0 S
+Z 2
+9 F
+J 7
+1 K
+1 B
+O 2
+G 9
+K 9
+1 V
+0 M
+2 X
+9 G
+P 2
+X 2
+H 0
+9 B
+C 8
+O 8
+9 W
+2 P
+G 1
+L 1
+9 K
+2 Z
+3 Q
+B 9
+3 J
+C 2
+V 9
+Q 7
+1 L
+V 1
+Y 7
+L 9
+J 3
+0 D
+Q 3
+K 1
+7 J
+U 0
+3 Y
+Z 8
+0 U
+8 Z
+1 W
+D 0
+8 X
+W 1
+F 1
+W 9
+B 1
+2 O
+9 V
+Y 3
+R 0
+2 C
+1 G
+0 R
+M 0
+7 Q
+1 F
+9 L
+8 P
+X 8
+8 O
+8 C
+0 H
+P 8
+F 9
+7 Y
+X 1
+9 O
+Q 2
+0 V
+0 K
+1 P
+9 P
+9 X
+W 0
+0 F
+1 X
+O 9
+P 1
+1 Z
+F 0
+9 C
+J 8
+8 Q
+Z 9
+O 1
+L 0
+0 W
+P 9
+Z 1
+2 J
+C 9
+1 O
+C 1
+9 Z
+2 Y
+0 L
+V 0
+8 J
+X 9
+1 C
+0 B
+J 2
+K 0
+Y 2
+0 G
+2 Q
+Y 8
+B 0
+8 Y
+G 0
+Q 8
+1 J
+9 Q
+Q 1
+0 P
+0 O
+0 Z
+Q 9
+9 Y
+0 X
+0 C
+J 1
+J 9
+Z 0
+X 0
+C 0
+9 J
+Y 1
+1 Y
+Y 9
+P 0
+O 0
+1 Q
+0 Q
+Y 0
+Q 0
+0 J
+J 0
+0 Y} \n] }
